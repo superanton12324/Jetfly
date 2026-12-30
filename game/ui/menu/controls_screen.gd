@@ -46,7 +46,7 @@ func _page(i: int) -> void:
 	first = null
 	var group := ""
 	for a in Source.LIST:
-		var k := PackedStringArray(a.keys)
+		var k := Source.keys(a)
 		if i > 0:
 			k = PackedStringArray([a.mouse if i == 1 else a.pad])
 			if k[0] == "":

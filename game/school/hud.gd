@@ -53,7 +53,7 @@ static func key_text(action: StringName, pad: bool) -> String:
 	for c in Controls.LIST:
 		if c.action == action:
 			if pad: return c.pad
-			return c.keys[0]
+			return Controls.keys(c)[0]
 	return String(action)
 
 func keys() -> Array:

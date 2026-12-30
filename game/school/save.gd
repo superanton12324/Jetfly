@@ -33,7 +33,7 @@ static func record(id: StringName, rank: int, score: int) -> bool:
 	_put("lessons", String(id), {"rank": maxi(rank, int(old.get("rank", 0))), "score": maxi(score, int(old.get("score", 0))), "tries": int(old.get("tries", 0)) + 1})
 	return better
 
-static func option(key: String) -> Variant: return _file().get_value("options", key, {"subtitles": true, "voice": 0.8}[key])
+static func option(key: String) -> Variant: return _file().get_value("options", key, {"subtitles": true, "voice": 0.8, "pace": 1.0}[key])
 static func set_option(key: String, v: Variant) -> void: _put("options", key, v)
 
 ## Which lines of a group have been used, so that the next session goes on where this one stopped.

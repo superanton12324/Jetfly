@@ -29,6 +29,10 @@ func _ready() -> void:
 			for k: String in set_:
 				if (only.is_empty() or only.has(k)) and ResourceLoader.exists(set_[k]):
 					paths[k] = set_[k]
+		if loading.first:
+			_apply_settings()
+			await loading.open_3d()
+			get_viewport().disable_3d = true
 		kept = await loading.read(paths)
 	for set_ in [WORLD_MODULES, PLAY_MODULES]:
 		for k: String in set_:
@@ -38,11 +42,20 @@ func _ready() -> void:
 			if k == "jet" and a.has("fake"):
 				path = "res://core/fake_jet.tscn"
 			if ResourceLoader.exists(path):
+				if loading and loading.first: await loading.step("Building", k)
 				var n: Node = load(path).instantiate()
 				nodes[k] = n
 				add_child(n)
+				if loading and loading.first: loading.hold(n, k)
 	if not nodes.has("sky"):
 		_standin_light()
+	if loading and loading.first:
+		await loading.queue_empty("Preparing the graphics", 0.0)
+		get_viewport().disable_3d = false
+		var first_draw: Node3D = preload("res://main/warmup.gd").new()
+		add_child(first_draw)
+		await first_draw.run(self, loading)
+		await loading.let_go()
 	if not Shot.active:
 		var rest := preload("res://main/unseen.gd").new()
 		for k: String in WORLD_MODULES:

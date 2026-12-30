@@ -77,7 +77,7 @@ func _draw() -> void:
 	for a: Dictionary in _keys:
 		if y + 30.0 > size.y - 384.0:
 			break
-		var k: String = a.pad if Widget.pad_live else " or ".join(PackedStringArray(a.keys + ([a.mouse] if a.mouse != "" else [])))
+		var k: String = a.pad if Widget.pad_live else " or ".join(Controls.keys(a) + PackedStringArray([a.mouse] if a.mouse != "" else []))
 		S.text(self, S.body(), Vector2(x, y + 21), a.name, 19, S.MUTED)
 		S.text(self, S.bold(), Vector2(e, y + 21), k, 19, S.TEXT, 1)
 		S.hline(self, x, e, y + 29)

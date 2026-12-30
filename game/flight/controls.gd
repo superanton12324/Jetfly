@@ -58,6 +58,22 @@ const LIST: Array[Dictionary] = [
 		"codes": [KEY_ESCAPE], "buttons": [JOY_BUTTON_START]},
 ]
 
+## The names on a Mac's keyboard. --pc shows the others on a Mac.
+const MAC := {"Alt": "Option", "Ctrl": "Control", "Enter": "Return"}
+static func on_mac() -> bool: return OS.get_name() == "macOS" and not Shot.args.has("pc")
+static func key_name(t: String) -> String: return MAC.get(t, t) if on_mac() else t
+
+## The keys of an action as the player sees them. A Mac has no number pad, and there Control with an arrow
+## changes the desktop, so the letter comes first.
+static func keys(c: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	for t: String in c.keys:
+		if not on_mac(): out.append(t)
+		elif t == "Ctrl": continue
+		elif not t.begins_with("Num "): out.append(key_name(t))
+	if on_mac() and "Ctrl" in c.keys: out.append(key_name("Ctrl"))
+	return out
+
 ## Creates the actions that do not exist yet. Safe to call more than once.
 static func ensure_actions() -> void:
 	for c in LIST:

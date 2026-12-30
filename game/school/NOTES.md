@@ -24,7 +24,7 @@ Gold needs a flight without a crash. Skipping half the steps or more gives "Atte
 ## Voice: read before running voice/build.py
 `build.py speak` must NEVER run without the guard in `voice/guard.py`. VoiceStudio keeps 200 takes and deletes the oldest beyond that, for good.
 The guard counts the takes before every request and stops at 190 or when it cannot count. The script removes only takes whose id came back from its own request, and stops if that fails.
-Start it as `nice -n 15 $PY school/voice/build.py speak`: one line at a time, 9 s rest, same lock as tools/gd. Clean stop: create `voice/raw/_stop` (never kill it in the middle of a request, that leaves our take in the app).
+Start it as `nice -n 15 $PY school/voice/build.py speak`: one line at a time, 2 s rest, same lock as tools/gd. Clean stop: create `voice/raw/_stop` (never kill it in the middle of a request, that leaves our take in the app).
 
 ## Files
 `school.gd` runs a lesson (challenge mode, ids `school_1`..`school_12`, `school_c1`..`school_c7`), `lessons.gd` the lessons as data, `goals.gd` when a step is done, `coach.gd` typical mistakes, `radio.gd` what he says and when,
@@ -53,7 +53,9 @@ Flight school has twelve lessons, flown in the order 1, 2, 3, 9, 4, 5, 6, 7, 8, 
 
 `more_lessons.gd` holds these as data, `range.gd` the weapons and targets (it lives on the challenges node, so HUD and sound find it as in Combat), `foe.gd` targets, `junk.gd` their models, `fireworks.gd`, `tricks.gd` lent smoke and horn.
 
-**The new lines have no recording.** They are shown as text, also with subtitles off (`hud.gd _mute`). To record: lines are already in `lines.json`; open VoiceStudio (port 3900), read the guard's rules above, then from `game/`, with `PY=~/Documents/HTML/VoiceStudio/project/.venv/bin/python`: `nice -n 15 $PY school/voice/build.py speak`, `listen`, `check`, `speak` again for the wrong ones, `radio`, and `tools/gd import`. 169 takes were in the app before this work, the guard stops at 190, and there are 138 lines: every take must be removed again as it goes.
+All 354 lines have a recording since 1.2.1. A line without one is shown as text, also with subtitles off (`hud.gd _mute`).
+To record new ones: open VoiceStudio (port 3900), read the guard's rules above, then from `game/`, with `PY=~/Documents/HTML/VoiceStudio/project/.venv/bin/python`: `nice -n 15 $PY school/voice/build.py speak`, `listen`, `speak` again for the wrong ones, `radio`, `check`, and `tools/gd import`.
+**Speed.** `CALM` in `build.py` is how fast the recordings are (13 letters a second: 15 to 18 was far too fast for the player, 11.5 a little slow). The player's "Talking speed" (`pace` in `save.gd`, 70 to 150 %) plays them faster or slower at the same pitch; `test/pace.tscn` measures it.
 
 Tests: `pupils.gd` takes `--lesson=9,c1` and `--school=flight|combat`; `album.tscn` makes contact sheets of the targets (`--what=foes`) and of what the player sees (`--what=play`). A good pupil gets gold in all 19, a clumsy one passes all 11 new ones.
 

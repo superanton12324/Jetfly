@@ -54,9 +54,10 @@ func heading(x := float(S.MARGIN), y := 92.0) -> void:
 	S.text(self, S.display(), Vector2(x, y), title, S.T_HEAD)
 
 ## Small reminders at the bottom edge. Each: [key text, pad text, meaning].
+const Controls := preload("res://flight/controls.gd")
 func keys_line(ci: CanvasItem, x: float, y: float, list: Array) -> void:
 	for k: Array in list:
-		var t: String = k[1] if Widget.pad_live else k[0]
+		var t: String = k[1] if Widget.pad_live else Controls.key_name(k[0])
 		var w := S.bold().get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, S.T_SMALL).x
 		S.frame(ci, Rect2(x, y - 19, w + 16, 26), S.LINE_STRONG, 1.0)
 		S.text(ci, S.bold(), Vector2(x + 8, y), t, S.T_SMALL)

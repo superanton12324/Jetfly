@@ -46,7 +46,7 @@ def trim(y, sr=SR):
     return y[max(on[0] - sr // 40, 0):on[-1] + sr // 12] if len(on) else y
 
 SEEDS = (41, 7, 88, 123, 205)
-PAUSE = 9.0                       # seconds of rest between lines: the owner uses this Mac
+PAUSE = 2.0                       # seconds of rest between lines: the owner uses this Mac
 
 class Turn:
     """One heavy job at a time: the same lock as tools/gd, so never beside Godot or Blender."""
@@ -111,7 +111,7 @@ def loudness(y):
     e = (y[:k * n].reshape(k, n) ** 2).mean(1)
     return 10 * np.log10(e[e > e.max() * 0.03].mean() + 1e-12)
 
-CALM = 11.5                       # letters a second he may speak; the user found the first version (15 to 18) far too fast
+CALM = 13.0                       # letters a second he may speak; 15 to 18 was far too fast for the player, 11.5 a little too slow
 
 def slow(y, text):
     """Slower speech at the same pitch, and a breath between sentences."""
@@ -125,7 +125,7 @@ def slow(y, text):
     for i, q in enumerate(still):
         if q: run += 1; continue
         if run >= 7 and at < (i - run) * n:                      # 0.14 s of quiet is the end of a sentence
-            mid = (i - run // 2) * n; out += [y[at:mid], np.zeros(int(SR * 0.22))]; at = mid
+            mid = (i - run // 2) * n; out += [y[at:mid], np.zeros(int(SR * 0.19))]; at = mid
         run = 0
     return np.concatenate(out + [y[at:]])
 

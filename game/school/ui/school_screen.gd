@@ -1,5 +1,5 @@
 extends "res://ui/menu/screen.gd"
-## Flight School: the lessons with their grades, Krogh's emblem, and his two settings.
+## Flight School: the lessons with their grades, Krogh's emblem, and his three settings.
 const LRow := preload("res://school/ui/lesson_row.gd")
 const Lessons := preload("res://school/lessons.gd")
 const Emblem := preload("res://school/ui/emblem.gd")
@@ -16,6 +16,7 @@ var about: Label
 var start: Control
 var subs: Control
 var voice: Control
+var pace: Control
 var pick: StringName
 var c := {}
 var _t := 0.0
@@ -47,9 +48,16 @@ func build() -> void:
 	voice.changed.connect(func(v: Variant) -> void:
 		Save.set_option("voice", v)
 		if school(): school().radio.volume())
+	pace = Row.slider("Talking speed", Save.option("pace"), 0.7, 1.5, 0.05)
+	pace.control_w = 250.0
+	pace.changed.connect(func(v: Variant) -> void:
+		Save.set_option("pace", v)
+		if school():
+			school().radio.pace()
+			if not school().radio.busy(): school().radio.say("menu"))
 	start = Item.make("Start", _start, "primary", 36)
 	start.press_sound = "none"
-	for n: Control in [subs, voice, start]: add_child(n)
+	for n: Control in [subs, voice, pace, start]: add_child(n)
 	for l in Lessons.all():
 		var i := Lessons.index(l.id)
 		var r := LRow.new()
@@ -101,13 +109,14 @@ func select(id: StringName, force := false) -> void:
 	pick = id; c = Lessons.find(id)
 	for k: StringName in rows: rows[k].on = k == id
 	about.text = c.about
-	for n: Control in [start, subs, voice]: n.focus_neighbor_left = n.get_path_to(rows[id])
-	start.focus_neighbor_top = start.get_path_to(voice)
+	for n: Control in [start, subs, voice, pace]: n.focus_neighbor_left = n.get_path_to(rows[id])
+	start.focus_neighbor_top = start.get_path_to(pace)
 	queue_redraw()
 
 func on_step(dir: int) -> void:
 	if kind.has_focus(): kind._shift(dir)
 	elif voice.has_focus(): voice._shift(dir)
+	elif pace.has_focus(): pace._shift(dir)
 	elif subs.has_focus(): subs._shift(dir)
 
 func _start() -> void: menu.leave(func() -> void: Game.start_challenge(pick))
@@ -119,8 +128,9 @@ func layout(sz: Vector2) -> void:
 	var x := sz.x - SIDE_W
 	put(side, x, 0, SIDE_W, sz.y)
 	put(about, x + 36, 370, SIDE_W - 72, 90)
-	put(subs, x + 36, sz.y - 262, SIDE_W - 72, 54)
-	put(voice, x + 36, sz.y - 202, SIDE_W - 72, 54)
+	put(subs, x + 36, sz.y - 288, SIDE_W - 72, 54)
+	put(voice, x + 36, sz.y - 234, SIDE_W - 72, 54)
+	put(pace, x + 36, sz.y - 180, SIDE_W - 72, 54)
 	put(start, x + 36, sz.y - 112, SIDE_W - 72, 72)
 
 func _process(dt: float) -> void:
@@ -150,7 +160,7 @@ func _draw() -> void:
 	var wide := S.display().get_string_size(c.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 50).x
 	S.text(self, S.display(), Vector2(x - 1, 306), c.title, int(50.0 * minf(1.0, (r - x) / wide)))
 	S.text(self, S.body(), Vector2(x, 338), "%s %d, %s" % ["Combat lesson" if Lessons.is_combat(c.id) else "Lesson", Lessons.index(c.id) + 1, String(c.what).to_lower()], S.T_BODY, S.MUTED)
-	var y := size.y - 340.0
+	var y := size.y - 354.0
 	S.hline(self, x, r, y - 32, S.LINE)
 	var d := Save.lesson(c.id)
 	S.text(self, S.body(), Vector2(x, y), "Your best", S.T_BODY, S.MUTED)

@@ -9,6 +9,8 @@ const KEYS := [
 	[["Shift", 1.25], ["", 1.0], ["Z", 1.0], ["X", 1.0], ["C", 1.0], ["V", 1.0], ["B", 1.0], ["N", 1.0], ["M", 1.0], ["", 1.0], ["", 1.0], ["", 1.0], ["", 2.25]],
 	[["", 1.0], ["Ctrl", 1.1], ["Alt", 1.1], ["", 1.3], ["Space", 5.0], ["", 1.3], ["", 1.0], ["Left arrow", 0.9], ["Up arrow", 0.9], ["Right arrow", 0.9]],
 ]
+const MAC_ROW := [["", 1.0], ["Control", 1.1], ["Option", 1.1], ["", 1.3], ["Space", 5.0], ["", 1.3], ["Option", 1.0], ["Left arrow", 0.9], ["Up arrow", 0.9], ["Right arrow", 0.9]]
+const Controls := preload("res://flight/controls.gd")
 var device := 0                   # 0 keyboard, 1 mouse, 2 gamepad
 var used := {}                    # display text -> true
 var lit := PackedStringArray():
@@ -50,6 +52,7 @@ func _keyboard() -> void:
 	var u := size.x / 14.5
 	var y := maxf(0.0, (size.y - u * 5.0) * 0.5)
 	for row: Array in KEYS:
+		if row == KEYS[-1] and Controls.on_mac(): row = MAC_ROW
 		var x := 0.0
 		for k: Array in row:
 			var w: float = k[1] * u
@@ -60,7 +63,7 @@ func _keyboard() -> void:
 			elif k[0].ends_with("arrow"):
 				_key(Rect2(r.position + Vector2(0, r.size.y * 0.5 + 2), Vector2(r.size.x, r.size.y * 0.5 - 2)), k[0])
 			else:
-				_key(r, k[0])
+				_key(r, Controls.key_name(k[0]))
 			x += w
 		y += u
 

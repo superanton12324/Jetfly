@@ -46,8 +46,12 @@ func _make_bus() -> void:
 		var c := AudioEffectCompressor.new()
 		c.sidechain = "Radio"; c.threshold = b[1]; c.ratio = b[2]; c.attack_us = 15000.0; c.release_ms = 420.0
 		AudioServer.add_bus_effect(i, c)
+	_shift.fft_size = AudioEffectPitchShift.FFT_SIZE_1024
+	_shift.oversampling = 8
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Radio"), _shift)
 	_voice.bus = "Radio"
 	volume()
+	pace()
 
 func volume() -> void:
 	var v: float = Save.option("voice")
@@ -57,6 +61,17 @@ func volume() -> void:
 		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(pow(v, 1.7), 0.0001)) + 3.0)
 
 static func file(id: String) -> String: return "res://school/ogg/%s.ogg" % id
+
+## How fast he speaks. Playing a recording faster also lifts the voice, so the bus takes it down again.
+var _shift := AudioEffectPitchShift.new()
+func pace() -> void:
+	var p := clampf(Save.option("pace"), 0.5, 2.0)
+	if not now.is_empty(): now.left *= _voice.pitch_scale / p; now.long *= _voice.pitch_scale / p
+	_voice.pitch_scale = p
+	_shift.pitch_scale = 1.0 / p
+	var i := AudioServer.get_bus_index("Radio")
+	for e in AudioServer.get_bus_effect_count(i):
+		if AudioServer.get_bus_effect(i, e) == _shift: AudioServer.set_bus_effect_enabled(i, e, not is_equal_approx(p, 1.0))
 
 ## Seconds a line takes. Without a sound file, the time it takes to read.
 static func length(id: String) -> float:
@@ -123,7 +138,7 @@ func tick(dt: float) -> void:
 	_start(_queue.pop_at(best))
 
 func _start(q: Dictionary) -> void:
-	var sec := length(q.id)
+	var sec := length(q.id) / _voice.pitch_scale
 	now = {"id": q.id, "text": lines()[q.id].t, "prio": q.prio, "left": sec, "long": sec, "tag": q.tag, "mood": lines()[q.id].m}
 	log_.append(q.id)
 	if ResourceLoader.exists(file(q.id)):

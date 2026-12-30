@@ -7,7 +7,8 @@ const EFFECTS := ["res://vfx/ring_burst.tscn", "res://vfx/target_hit.tscn"]
 static var kept: Array[Resource] = []
 const PARTS := ["res://challenges/gun.gd", "res://challenges/guide.gd"]
 
-func run(world: Node) -> void:
+## With a loading screen the stand-ins come a few at a time, so the window keeps answering while the graphics are compiled.
+func run(world: Node, loading: Node = null) -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	# Built hidden and asleep, only to read their meshes and materials
 	var store := Node3D.new()
@@ -54,8 +55,19 @@ func run(world: Node) -> void:
 	var done := {}
 	var box := Node3D.new()
 	add_child(box)
-	for n: Node in world.find_children("*", "GeometryInstance3D", true, false):
-		_stand_in(n, box, done)
+	var cam := get_viewport().get_camera_3d()
+	if loading:
+		cam = Camera3D.new()
+		add_child(cam)
+		cam.global_position = Vector3(0, 3000, 0)
+		cam.make_current()
+		_place(box, cam)
+	var all := world.find_children("*", "GeometryInstance3D", true, false)
+	for i in all.size():
+		var before := done.size()
+		_stand_in(all[i], box, done)
+		if loading and done.size() > before:
+			await loading.part(float(i) / all.size(), str(all[i].get_path()))
 	# The frosted glass behind the result card
 	var layer := CanvasLayer.new()
 	layer.layer = 100
@@ -67,13 +79,14 @@ func run(world: Node) -> void:
 	kept.append(glass.material)
 	kept.append((glass.material as ShaderMaterial).shader)
 	layer.add_child(glass)
-	var cam := get_viewport().get_camera_3d()
 	for i in 5:
-		if cam and is_instance_valid(cam):
-			box.global_transform = Transform3D(cam.global_basis.scaled(Vector3.ONE * 0.0005), cam.global_position - cam.global_basis.z * 3.0)
+		if cam and is_instance_valid(cam): _place(box, cam)
 		await get_tree().process_frame
 	print_verbose("Warm-up drew %d stand-ins" % done.size())
 	queue_free()
+
+func _place(box: Node3D, cam: Camera3D) -> void:
+	box.global_transform = Transform3D(cam.global_basis.scaled(Vector3.ONE * 0.0005), cam.global_position - cam.global_basis.z * 3.0)
 
 ## Same mesh, material and shadow setting as the original, once for each combination.
 func _stand_in(n: GeometryInstance3D, box: Node3D, done: Dictionary) -> void:
