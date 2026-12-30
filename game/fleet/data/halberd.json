@@ -1,0 +1,319 @@
+{
+ "moves": [
+  {
+   "node": "FlapR",
+   "kind": "flap",
+   "axis": [
+    0.98098,
+    -0.00495,
+    0.19404
+   ],
+   "angle": 28.0,
+   "side": 1
+  },
+  {
+   "node": "AilR",
+   "kind": "aileron",
+   "axis": [
+    0.98091,
+    -0.02145,
+    0.19328
+   ],
+   "angle": 20.0,
+   "side": 1
+  },
+  {
+   "node": "FlapL",
+   "kind": "flap",
+   "axis": [
+    0.98098,
+    0.00495,
+    -0.19404
+   ],
+   "angle": 28.0,
+   "side": -1
+  },
+  {
+   "node": "AilL",
+   "kind": "aileron",
+   "axis": [
+    0.98091,
+    0.02145,
+    -0.19328
+   ],
+   "angle": 20.0,
+   "side": -1
+  },
+  {
+   "node": "RudR",
+   "kind": "rudder",
+   "axis": [
+    0.11683,
+    0.9515,
+    0.28461
+   ],
+   "angle": 25.0,
+   "side": 1
+  },
+  {
+   "node": "StabR",
+   "kind": "stab",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 17.0,
+   "side": 1
+  },
+  {
+   "node": "RudL",
+   "kind": "rudder",
+   "axis": [
+    -0.11683,
+    0.9515,
+    0.28461
+   ],
+   "angle": 25.0,
+   "side": -1
+  },
+  {
+   "node": "StabL",
+   "kind": "stab",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 17.0,
+   "side": -1
+  },
+  {
+   "node": "Brake",
+   "kind": "airbrake",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 42.0
+  },
+  {
+   "node": "LegN",
+   "kind": "leg",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 98.0,
+   "wheel": 0
+  },
+  {
+   "node": "ForkN",
+   "kind": "fork",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "LegN",
+   "wheel": 0
+  },
+  {
+   "node": "WheelN",
+   "kind": "wheel",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "ForkN",
+   "radius": 0.29
+  },
+  {
+   "node": "LegR",
+   "kind": "leg",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 92.0,
+   "wheel": 2,
+   "twist": 0
+  },
+  {
+   "node": "LowR",
+   "kind": "low",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "LegR",
+   "wheel": 2
+  },
+  {
+   "node": "WheelR",
+   "kind": "wheel",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "LowR",
+   "radius": 0.43
+  },
+  {
+   "node": "DoorR",
+   "kind": "door",
+   "axis": [
+    -0.07462,
+    0.04496,
+    0.9962
+   ],
+   "angle": 88.0
+  },
+  {
+   "node": "LegL",
+   "kind": "leg",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 92.0,
+   "wheel": 1,
+   "twist": 0
+  },
+  {
+   "node": "LowL",
+   "kind": "low",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "LegL",
+   "wheel": 1
+  },
+  {
+   "node": "WheelL",
+   "kind": "wheel",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "LowL",
+   "radius": 0.43
+  },
+  {
+   "node": "DoorL",
+   "kind": "door",
+   "axis": [
+    0.07462,
+    0.04496,
+    0.9962
+   ],
+   "angle": -88.0
+  },
+  {
+   "node": "DoorN",
+   "kind": "door",
+   "axis": [
+    0.02506,
+    -0.01538,
+    0.99957
+   ],
+   "angle": 92.0
+  }
+ ],
+ "marks": {
+  "NozzleR": [
+   0.83,
+   -0.16,
+   6.85
+  ],
+  "NozzleL": [
+   -0.83,
+   -0.16,
+   6.85
+  ],
+  "TipR": [
+   6.6215,
+   0.1676,
+   3.6582
+  ],
+  "TipL": [
+   -6.6215,
+   0.1676,
+   3.6582
+  ],
+  "Eye": [
+   0.0,
+   0.94,
+   -6.19
+  ],
+  "Gun": [
+   1.36,
+   0.47,
+   -3.6
+  ],
+  "Strobe": [
+   0.0,
+   0.85,
+   0.4
+  ],
+  "StoreR": [
+   1.5,
+   -1.0,
+   -2.4
+  ],
+  "StoreL": [
+   -1.5,
+   -1.0,
+   -2.4
+  ],
+  "WheelNose": [
+   0.0,
+   -2.32,
+   -5.85
+  ],
+  "WheelR": [
+   1.42,
+   -2.32,
+   0.95
+  ],
+  "WheelL": [
+   -1.42,
+   -2.32,
+   0.95
+  ]
+ },
+ "box": [
+  [
+   -6.6588,
+   -1.1679,
+   -12.15
+  ],
+  [
+   6.6588,
+   3.323,
+   8.07
+  ]
+ ],
+ "eye": [
+  0.0,
+  0.94,
+  -6.19
+ ],
+ "ground": -2.32
+}

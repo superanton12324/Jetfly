@@ -6,6 +6,7 @@ extends Node3D
 signal crashed(pos: Vector3, speed: float)
 signal touched_down(vertical_speed: float, quality: float)   # quality 0..1, 1 = perfect
 signal took_off()
+signal aircraft_changed(id: StringName)
 
 const FlightModel := preload("res://flight/flight_model.gd")
 const Pilot := preload("res://flight/pilot.gd")
@@ -15,6 +16,7 @@ const STEP := 1.0 / 120.0
 
 var state := JetState.new()
 var model: RefCounted = FlightModel.new()
+var craft: PlaneSpec              # which aircraft this is, see fleet/
 var pilot: Node = Pilot.new()
 var camera_rig: Node = CameraRig.new()
 var visual: Node3D
@@ -41,16 +43,15 @@ func _ready() -> void:
 	camera_rig.name = "CameraRig"
 	camera_rig.jet = self
 	add_child(camera_rig)
-	_add_visual()
 	if ResourceLoader.exists("res://vfx/jet_vfx.tscn"):
 		vfx = load("res://vfx/jet_vfx.tscn").instantiate()
 		add_child(vfx)
-		if vfx.has_method("bind"):
-			vfx.bind(state)
 	model.crash.connect(_on_crash)
 	model.touchdown.connect(_on_touchdown)
 	model.liftoff.connect(func(): took_off.emit())
 	camera_rig.mode_changed.connect(_on_camera_mode)
+	set_aircraft(Fleet.flown())
+	if vfx: vfx.bind(state)
 	Settings.changed.connect(func(_k, _v): model.assist = Settings.get_value("assist"); model.arcade = model.assist)
 	model.assist = Settings.get_value("assist"); model.arcade = model.assist
 	Game.mode_changed.connect(_on_mode)
@@ -58,11 +59,39 @@ func _ready() -> void:
 	Game.register_jet(self)
 	_on_mode(Game.mode)
 
-func _add_visual() -> void:
-	if ResourceLoader.exists("res://jet/jet_visual.tscn"):
-		visual = load("res://jet/jet_visual.tscn").instantiate()
+## Changes the aircraft on the spot: picture, flight model, cameras, effects. Call reset() or change_to() for a clean start.
+func set_aircraft(id: StringName) -> void:
+	if craft and craft.id == id:
+		return
+	craft = Fleet.get_plane(id)
+	if visual:
+		remove_child(visual)
+		visual.queue_free()
+	model.set_plane(craft)
+	camera_rig.craft = craft
+	camera_rig.set_eye(craft.eye)
+	_add_visual()
+	if vfx:
+		vfx.set_plane(craft)
+	_on_camera_mode(camera_rig.mode)
+	aircraft_changed.emit(id)
+
+## From the pause menu: another aircraft in the same place, going on in the same direction.
+func change_to(id: StringName) -> void:
+	set_aircraft(id)
+	var p: Vector3 = model.pos
+	var ground := World.surface_at(p.x, p.z)
+	var wet := ground > World.height_at(p.x, p.z) + 0.05
+	var way: Vector3 = -model.basis.z
+	var flat := Basis(Vector3.UP, atan2(-way.x, -way.z))
+	if (model.on_ground or model.crashed) and not wet:
+		reset(Transform3D(flat, p), 0.0)
 	else:
-		visual = _stand_in()
+		p.y = maxf(p.y, ground + 250.0)
+		reset(Transform3D(flat, p), 190.0)
+
+func _add_visual() -> void:
+	visual = Fleet.make_visual(craft.id)
 	add_child(visual)
 	if visual.has_method("bind"):
 		visual.bind(state)
@@ -96,10 +125,11 @@ func reset(xform: Transform3D, speed: float) -> void:
 	Engine.time_scale = 1.0
 	state.crashed = false
 	model.assist = Settings.get_value("assist"); model.arcade = model.assist
-	model.reset(xform, speed)
+	# Start speeds are written for the light fighter; the others fly in slower or faster
+	model.reset(xform, speed * craft.v_cruise / 190.0 if speed > 40.0 else speed)
 	global_transform = Transform3D(model.basis, model.pos)
 	reset_physics_interpolation()
-	_last_nose = to_global(Vector3(0, 0, -8.4))
+	_last_nose = to_global(Vector3(0, 0, -craft.nose))
 	pilot.reset(model.vel.normalized() if speed > 20.0 else -model.basis.z)
 	_write_state()
 	visual.visible = true
@@ -113,6 +143,7 @@ func _on_mode(mode: int) -> void:
 	set_physics_process(playing)
 	pilot.set_process_unhandled_input(playing)
 	if playing:
+		set_aircraft(Fleet.flown())
 		if mode == Game.Mode.FREE_ROAM:
 			reset(Game.spawn_transform(Game.spawn), Game.SPAWNS[Game.spawn].speed)
 		else:
@@ -203,10 +234,11 @@ func _physics_process(_dt: float) -> void:
 func _check_buildings() -> void:
 	var b: Basis = model.basis
 	var p: Vector3 = model.pos
-	var nose := p - b.z * 8.4
-	if not (_cast(_last_nose, nose) or _cast(p + b.z * 6.0 + b.y * 0.3, nose)):
-		if not _cast(p + b.z * 1.8 - b.x * 4.8, p + b.z * 1.8 + b.x * 4.8):
-			_cast(p + b.z * 5.5 + b.y * 0.5, p + b.z * 6.2 + b.y * 3.1)
+	var nose := p - b.z * craft.nose
+	if not _cast(_last_nose, nose):
+		for i in range(0, craft.rays.size(), 2):
+			if _cast(p + b * craft.rays[i], p + b * craft.rays[i + 1]):
+				break
 	_last_nose = nose
 
 ## Fuselage and both wings against trees, 40 times a second. A little forgiving at the wing tips.
@@ -214,9 +246,9 @@ func _check_trees() -> void:
 	_tree_clock = (_tree_clock + 1) % 3
 	if _tree_clock != 0 or model.on_ground or model.agl > 50.0:
 		return
-	var side: Vector3 = model.basis.x * 3.2
+	var side: Vector3 = model.basis.x * craft.tree_side
 	for p: Vector3 in [model.pos, model.pos - side, model.pos + side]:
-		if Trees.hit(p, 1.0):
+		if Trees.hit(p, craft.tree_size):
 			model.hit_something("tree")
 			return
 
@@ -286,20 +318,3 @@ func _write_state() -> void:
 	s.crashed = m.crashed
 	s.stalling = m.stalling
 	s.warning = m.warning
-
-## Plain shape until jet/jet_visual.tscn exists.
-func _stand_in() -> Node3D:
-	var root := Node3D.new()
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.45, 0.47, 0.5)
-	mat.roughness = 0.5
-	for d: Array in [[Vector3(1.3, 1.3, 11), Vector3(0, 0, 0.6)], [Vector3(0.6, 0.6, 3), Vector3(0, 0, -6.2)], [Vector3(9.4, 0.15, 2.6), Vector3(0, 0, 1.2)],
-			[Vector3(5.2, 0.12, 1.6), Vector3(0, 0, 5.6)], [Vector3(0.15, 2.6, 2.2), Vector3(0, 1.8, 5.0)], [Vector3(0.7, 0.7, 2.2), Vector3(0, 0.8, -3.8)]]:
-		var mesh := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = d[0]
-		mesh.mesh = box
-		mesh.position = d[1]
-		mesh.material_override = mat
-		root.add_child(mesh)
-	return root

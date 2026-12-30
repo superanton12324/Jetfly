@@ -16,7 +16,7 @@ func build() -> void:
 	_shade.show_behind_parent = true
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_shade)
-	for d: Array in [["Flight School", "school"], ["Free Roam", "roam"], ["Challenges", "challenges"], ["Combat", "combat"], ["Logbook", "logbook"], ["Settings", "settings"], ["Controls", "controls"]]:
+	for d: Array in [["Flight School", "school"], ["Free Roam", "roam"], ["Challenges", "challenges"], ["Combat", "combat"], ["Aircraft", "aircraft"], ["Logbook", "logbook"], ["Settings", "settings"], ["Controls", "controls"]]:
 		items.append(Item.make(d[0], menu.go.bind(d[1]), "ladder", 42))
 	items.append(Item.make("Quit", func(): menu.leave(get_tree().quit, "back"), "ladder", 42))
 	for i in items:

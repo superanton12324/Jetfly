@@ -14,6 +14,7 @@ const INFO := ["title", "objective", "time", "score", "progress", "total", "next
 
 var state: JetState
 var cockpit := false
+var craft := PlaneSpec.new()   # which aircraft: its cockpit may have no head-up glass, its engine no afterburner
 var metric := false
 var safe_top := 0.0
 var glass := Vector3.ZERO     # head-up glass on the screen: middle and radius, written by symbols.gd
@@ -71,7 +72,8 @@ func _process(d: float) -> void:
 	var rig: Variant = get_tree().get_first_node_in_group("camera_rig")
 	if rig == null:
 		rig = j.get("camera_rig")
-	cockpit = rig != null and rig.get("mode") == &"cockpit"
+	craft = Fleet.current()
+	cockpit = rig != null and rig.get("mode") == &"cockpit" and craft.hud_glass
 	aim = Vector3.ZERO
 	var a: Variant = j.get("aim_dir")
 	if a is Vector3 and Settings.get_value("mouse_flight") and not state.on_ground:

@@ -101,9 +101,9 @@
    ]
   ],
   "medals": {
-   "bronze": 180.0,
-   "gold": 124.0,
-   "silver": 146.0
+   "bronze": 128.0,
+   "gold": 86.0,
+   "silver": 102.0
   },
   "start": [
    14774.4,
@@ -282,9 +282,9 @@
    ]
   ],
   "medals": {
-   "bronze": 93.0,
-   "gold": 64.0,
-   "silver": 76.0
+   "bronze": 95.0,
+   "gold": 56.0,
+   "silver": 71.0
   },
   "start": [
    -2700.0,
@@ -362,9 +362,9 @@
    ]
   ],
   "medals": {
-   "bronze": 106.0,
-   "gold": 73.0,
-   "silver": 86.0
+   "bronze": 82.0,
+   "gold": 54.0,
+   "silver": 65.0
   },
   "start": [
    -3000.0,
@@ -462,9 +462,9 @@
    ]
   ],
   "medals": {
-   "bronze": 164.0,
-   "gold": 113.0,
-   "silver": 133.0
+   "bronze": 119.0,
+   "gold": 74.0,
+   "silver": 92.0
   },
   "start": [
    6600.0,
@@ -582,9 +582,9 @@
    ]
   ],
   "medals": {
-   "bronze": 156.0,
-   "gold": 96.0,
-   "silver": 119.0
+   "bronze": 159.0,
+   "gold": 91.0,
+   "silver": 117.0
   },
   "start": [
    0.0,
@@ -682,9 +682,9 @@
    ]
   ],
   "medals": {
-   "bronze": 119.0,
-   "gold": 82.0,
-   "silver": 97.0
+   "bronze": 97.0,
+   "gold": 65.0,
+   "silver": 78.0
   },
   "start": [
    13643.4,
@@ -752,8 +752,8 @@
    ]
   ],
   "medals": {
-   "bronze": 67.0,
-   "gold": 41.0,
+   "bronze": 69.0,
+   "gold": 39.0,
    "silver": 51.0
   },
   "start": [
@@ -838,8 +838,8 @@
   ],
   "medals": {
    "bronze": 85.0,
-   "gold": 58.0,
-   "silver": 69.0
+   "gold": 49.0,
+   "silver": 63.0
   },
   "start": [
    -8200.0,
@@ -912,9 +912,9 @@
    ]
   ],
   "medals": {
-   "bronze": 101.0,
-   "gold": 69.0,
-   "silver": 82.0
+   "bronze": 88.0,
+   "gold": 56.0,
+   "silver": 69.0
   },
   "start": [
    -6700.0,
@@ -1022,9 +1022,9 @@
    ]
   ],
   "medals": {
-   "bronze": 143.0,
-   "gold": 95.0,
-   "silver": 114.0
+   "bronze": 144.0,
+   "gold": 86.0,
+   "silver": 109.0
   },
   "start": [
    -8100.9,
@@ -1048,9 +1048,9 @@
  },
  "targets": {
   "medals": {
-   "bronze": 263.0,
-   "gold": 181.0,
-   "silver": 213.0
+   "bronze": 82.0,
+   "gold": 56.0,
+   "silver": 66.0
   },
   "start": [
    10600.0,

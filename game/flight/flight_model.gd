@@ -10,20 +10,12 @@ signal liftoff()
 
 const Trees := preload("res://vegetation/tree_query.gd")
 const G := 9.81
-const MASS := 12000.0
-const WING := 27.9
-const SPAN := 9.8
-const INERTIA := Vector3(75000.0, 85000.0, 14000.0)
-const LIFT_SLOPE := 4.2
-const FLAP_LIFT := 0.42
-const INDUCED := 0.115
-const THRUST_DRY := 76000.0
-const THRUST_AB := 131000.0
-const N_MAX := 9.0
-const N_MIN := -3.0
 const Q_REF := 2670.0            # dynamic pressure at 66 m/s near sea level
 const GUARD_TIMES: Array[float] = [0.8, 1.1, 1.5, 1.9, 2.3, 2.8, 3.3, 3.9, 4.5, 5.2, 6.0, 7.0, 8.0, 9.3, 10.7, 12.0]
 const EDGE := 16200.0             # the world ends at 16384 m
+
+## The aircraft: all its numbers. Set with set_plane().
+var k := PlaneSpec.new()
 
 # Pilot commands
 var stick := Vector2.ZERO        # x roll right, y pull up
@@ -90,6 +82,13 @@ var _guard_clock := 0
 var _need := 0.0
 var _turn_height := NAN          # height to hold during a level turn
 var _auto_gear_done := false
+var safe := false                # after a finish line: climb away by itself, nothing can crash
+var _gear_wait := 0.0            # the automatic wheels leave the player's own choice alone for a while
+
+func set_plane(p: PlaneSpec) -> void:
+	k = p
+	wheels = p.wheels.duplicate()
+	hull = p.hull.duplicate()
 
 func reset(xform: Transform3D, start_speed: float) -> void:
 	basis = xform.basis.orthonormalized()
@@ -97,11 +96,12 @@ func reset(xform: Transform3D, start_speed: float) -> void:
 	omega = Vector3.ZERO
 	stick = Vector2.ZERO; stick_out = Vector2.ZERO; rudder = 0.0; brake = 0.0; steer = 0.0
 	ab = 0.0; afterburner_on = false; airbrake = 0.0; strut = Vector3.ZERO; g_load = 1.0; bank = 0.0
+	safe = false; _gear_wait = 0.0
 	crashed = false; crash_reason = ""; warning = ""; pull_help = 0.0; edge_turning = false; stalling = false; aim_on = false
 	turn = 0.0; turn_active = false; _turn_height = NAN
 	_need = 0.0; _air_time = 0.0; _theta_cmd = 0.0; _centred_time = 0.0; _roll_centred = 0.0
 	flap_auto = true
-	if start_speed < 40.0:
+	if start_speed < 40.0 * k.vs:
 		basis = Basis(Vector3.UP, atan2(basis.z.x, basis.z.z))
 		pos.y = World.height_at(pos.x, pos.z) - wheels[1].y - 0.12
 		vel = -basis.z * start_speed
@@ -113,15 +113,15 @@ func reset(xform: Transform3D, start_speed: float) -> void:
 		on_ground = false
 		_air_time = 10.0
 		_auto_gear_done = true
-		gear_down = start_speed < 110.0
+		gear_down = start_speed < 110.0 * k.vs
 		gear = 1.0 if gear_down else 0.0
 		flaps = gear
 		_air_data()
 		# Start trimmed: nose raised to the angle of attack that carries the weight.
-		alpha = _alpha_for(cos(gamma) * MASS * G, 0.0, 0.35)
+		alpha = _alpha_for(cos(gamma) * k.mass * G, 0.0, 0.35)
 		basis = basis.rotated(basis.x.normalized(), alpha)
-		var drag := q * WING * (_drag_zero(mach) + 0.05 * gear + _induced(_lift(alpha))) + MASS * G * sin(gamma)
-		throttle = clampf(drag / (THRUST_DRY * _thrust_shape(0.75)), 0.15, 1.0)
+		var drag := q * k.wing * (_drag_zero(mach) + 0.05 * gear + _induced(_lift(alpha))) + k.mass * G * sin(gamma)
+		throttle = clampf(drag / (_static_thrust()), 0.15, 1.0)
 	rpm = throttle
 	flap_target = flaps
 	_air_data()
@@ -130,6 +130,7 @@ func reset(xform: Transform3D, start_speed: float) -> void:
 	agl = pos.y - World.surface_at(pos.x, pos.z)
 
 func set_gear(down: bool) -> void:
+	_gear_wait = 12.0
 	if on_ground and not down:
 		return
 	gear_down = down
@@ -140,6 +141,9 @@ func toggle_flaps() -> void:
 	flap_target = 0.0 if flap_target > 0.5 else 1.0
 
 func step(dt: float) -> void:
+	if safe:
+		var away := Vector3(-basis.z.x, 0.0, -basis.z.z).normalized()
+		aim_on = true; stick = Vector2.ZERO; turn = 0.0; aim = (away + Vector3.UP * 0.7).normalized()
 	if crashed:
 		return
 	_systems(dt)
@@ -153,9 +157,9 @@ func step(dt: float) -> void:
 	# Air forces
 	var fwd := -basis.z
 	var v_hat := vel / speed if speed > 1.0 else fwd
-	var qs := q * WING
+	var qs := q * k.wing
 	var height := maxf(agl + wheels[1].y, 0.0)
-	var ground_effect := pow(clampf(1.0 - height / SPAN, 0.0, 1.0), 2.0)
+	var ground_effect := pow(clampf(1.0 - height / k.span, 0.0, 1.0), 2.0)
 	var cl := _lift(alpha) * (1.0 + 0.08 * ground_effect)
 	var sep := smoothstep(0.314, 0.663, absf(alpha))
 	var cd := _drag_zero(mach) + _induced(cl) * (1.0 - 0.45 * ground_effect) + sep * 1.7 * pow(sin(alpha), 2.0) \
@@ -164,23 +168,23 @@ func step(dt: float) -> void:
 	var lift_dir := basis.x.cross(v_hat).normalized()
 	var force := lift_dir * (qs * cl) - v_hat * (qs * cd) - basis.x * (qs * 1.1 * beta) + fwd * thrust
 	if not arcade or on_ground:
-		g_load = lerpf(g_load, 1.0 if on_ground else force.dot(basis.y) / (MASS * G), minf(dt * 20.0, 1.0))
-	force.y -= MASS * G
+		g_load = lerpf(g_load, 1.0 if on_ground else force.dot(basis.y) / (k.mass * G), minf(dt * 20.0, 1.0))
+	force.y -= k.mass * G
 
 	# Fly-by-wire
-	var authority := q / Q_REF
+	var authority := q / (Q_REF * k.vs * k.vs) * k.agility
 	var limit := Vector3(minf(1.7 * authority, 7.0), minf(1.2 * authority, 3.0), minf(5.0 * authority, 16.0))
 	var w := omega * basis
 	var ang: Vector3
 	if on_ground:
 		ang = _ground_law(dt, w, limit)
 		if arcade:
-			force += fwd * MASS * (15.0 * throttle - 9.0 * brake * minf(speed / 10.0, 1.0))      # short, lively take-off run
+			force += fwd * k.mass * (k.run_push * throttle - k.run_brake * brake * minf(speed / 10.0, 1.0))      # short, lively take-off run
 	elif arcade:
 		force = _arcade_force(dt)
 		ang = _arcade_turn(w)
 	else:
-		ang = _air_law(dt, w, limit, v_hat, force / MASS, thrust, qs)
+		ang = _air_law(dt, w, limit, v_hat, force / k.mass, thrust, qs)
 
 	# Wheels and ground contact
 	var torque := Vector3.ZERO
@@ -191,8 +195,9 @@ func step(dt: float) -> void:
 		var n := World.normal_at(pos.x, pos.z)
 		var hg := World.height_at(pos.x, pos.z)
 		var over_water := ground > hg + 0.05
+		var heavy := k.mass / 12000.0
 		for i in 3:
-			var r := basis * (wheels[i] if gear > 0.95 else Vector3(wheels[i].x, -1.0, wheels[i].z))
+			var r := basis * (wheels[i] if gear > 0.95 else Vector3(wheels[i].x, k.belly, wheels[i].z))
 			# Depth below the plane that touches the ground under the jet
 			var depth := n.y * (hg - pos.y - r.y) - n.x * r.x - n.z * r.z
 			if over_water:
@@ -209,9 +214,9 @@ func step(dt: float) -> void:
 				_air_time = 0.0
 			on_ground = true
 			strut[i] = minf(depth, 0.35)
-			var k := 150000.0 if i == 0 else 430000.0
-			var c := 13000.0 if i == 0 else 46000.0
-			var load_n := clampf(k * depth * (1.0 + 4.0 * depth * depth) - c * vn, 0.0, 9.0e5)
+			var spring := (150000.0 if i == 0 else 430000.0) * heavy
+			var c := (13000.0 if i == 0 else 46000.0) * heavy
+			var load_n := clampf(spring * depth * (1.0 + 4.0 * depth * depth) - c * vn, 0.0, 9.0e5 * heavy)
 			var dir := fwd.rotated(basis.y, -steer) if i == 0 else fwd
 			dir = (dir - n * dir.dot(n)).normalized()
 			var side := dir.cross(n)
@@ -219,8 +224,8 @@ func step(dt: float) -> void:
 			if i > 0:
 				mu += 0.42 * brake
 			var f := n * load_n
-			f -= side * clampf(vp.dot(side) * 80000.0, -0.85 * load_n, 0.85 * load_n)
-			f -= dir * clampf(vp.dot(dir) * 250000.0, -mu * load_n, mu * load_n)
+			f -= side * clampf(vp.dot(side) * 80000.0 * heavy, -0.85 * load_n, 0.85 * load_n)
+			f -= dir * clampf(vp.dot(dir) * 250000.0 * heavy, -mu * load_n, mu * load_n)
 			force += f
 			torque += r.cross(f)
 		for p in hull:
@@ -237,15 +242,15 @@ func step(dt: float) -> void:
 		_air_time += dt
 		if before < 1.0 and _air_time >= 1.0 and height > 1.0:
 			liftoff.emit()
-		if assist and not _auto_gear_done and height > 40.0 and speed > 95.0:
+		if assist and not _auto_gear_done and height > 40.0 and speed > 95.0 * k.vs:
 			_auto_gear_done = true
 			gear_down = false
 
 	# Integrate
-	vel += force / MASS * dt
+	vel += force / k.mass * dt
 	pos += vel * dt
 	var tb := torque * basis
-	w += (ang + Vector3(tb.x / INERTIA.x, tb.y / INERTIA.y, tb.z / INERTIA.z)) * dt
+	w += (ang + Vector3(tb.x / k.inertia.x, tb.y / k.inertia.y, tb.z / k.inertia.z)) * dt
 	omega = basis * w
 	var turn := omega.length()
 	if turn > 1e-6:
@@ -254,16 +259,28 @@ func step(dt: float) -> void:
 ## Simple flying: the jet goes where the nose points, at a speed set by the throttle. No stall.
 func _arcade_force(dt: float) -> Vector3:
 	var nose := -basis.z
-	var landing := smoothstep(125.0, 85.0, speed) if gear_down and throttle < 0.7 else 0.0
+	var landing := smoothstep(k.v_land.x, k.v_land.y, speed) if gear_down and throttle < 0.7 else 0.0
 	var want_dir := (nose - Vector3.UP * 0.07 * landing).normalized()
-	var top := lerpf(85.0, 190.0, throttle * 2.0) if throttle < 0.5 else lerpf(190.0, 300.0, throttle * 2.0 - 1.0)
-	top = lerpf(top, 430.0, ab)
-	var push := clampf((top - speed) * 0.45, -28.0 - 30.0 * brake, 30.0 + 40.0 * ab)
-	var fast := maxf(speed + (push - 6.0 * nose.y) * dt, 60.0)
+	var top := lerpf(k.v_idle, k.v_cruise, throttle * 2.0) if throttle < 0.5 else lerpf(k.v_cruise, k.v_full, throttle * 2.0 - 1.0)
+	top = lerpf(top, k.v_ab, ab) * (1.0 - k.climb_loss * maxf(nose.y, 0.0))
+	# Close above the runway with the wheels out and half power or less: the power comes off, the jet slows and settles
+	var settle := gear_down and throttle < 0.52 and agl < 70.0 and nose.y < 0.14 and not safe and _paved(pos.x, pos.z)
+	if settle:
+		top = minf(top, k.v_settle)
+	var push := clampf((top - speed) * 0.45, -k.slow_most - 30.0 * brake, k.push_most + k.push_ab * ab)
+	var fast := maxf(speed + (push - 6.0 * nose.y) * dt, k.v_min)
 	var now := vel / speed if speed > 1.0 else nose
-	var dir := now.lerp(want_dir, 1.0 - exp(-dt * 4.5)).normalized()
+	var dir := now.lerp(want_dir, 1.0 - exp(-dt * k.follow)).normalized()
 	g_load = lerpf(g_load, clampf(basis.y.y + (omega * basis).x * speed / G * 0.35, -2.0, 6.0), minf(dt * 6.0, 1.0))
-	return (dir * fast - vel) * MASS / dt
+	var out := dir * fast
+	# Soft landing: with the wheels out the sink rate eases towards 1.5 m/s at the ground, however steep the approach
+	if gear_down and agl < 160.0 and not safe:
+		var wheel_h := maxf(agl + wheels[1].y, 0.0)
+		out.y = maxf(out.y, -(1.5 + wheel_h * 0.3))
+		# Low over the runway with little power the jet settles by itself instead of floating on
+		if settle:
+			out.y = minf(out.y, -(1.2 + wheel_h * 0.2))
+	return (out - vel) * k.mass / dt
 
 func _arcade_turn(w: Vector3) -> Vector3:
 	var nose := -basis.z
@@ -274,28 +291,36 @@ func _arcade_turn(w: Vector3) -> Vector3:
 		bank = atan2(basis.y.dot(side), basis.y.dot(side.cross(nose)))
 	stalling = false
 	turn_active = turn != 0.0
-	var lean := 0.3 if agl < 14.0 else 1.15
-	var pitch := stick.y * 1.05
+	var low := agl + wheels[1].y + 1.95          # a tall aircraft stands higher
+	var lean := k.lean_low if low < 14.0 else k.lean
+	var slow := lerpf(k.heavy_slow, 1.0, smoothstep(k.v_idle, k.v_cruise * 1.15, speed)) if k.heavy_slow < 1.0 and low > 60.0 else 1.0
+	var pitch := stick.y * k.pitch_rate * slow
 	var want: Vector3
 	if edge_turning or (aim_on and not turn_active):
 		var t := aim
 		if edge_turning:
-			t = Vector3(-pos.x, 0.12 * absf(pos.x) + 0.12 * absf(pos.z), -pos.z).normalized()
+			t = Vector3(-pos.x, 0.45 * (absf(pos.x) + absf(pos.z)), -pos.z).normalized()      # up and over, never into a hillside
 		var off := wrapf(atan2(t.x, -t.z) - atan2(nose.x, -nose.z), -PI, PI)
 		var climb := asin(clampf(t.y, -1.0, 1.0)) - asin(clampf(nose.y, -1.0, 1.0))
-		want = side * clampf(climb * 3.0, -1.1, 1.1) - Vector3.UP * clampf(off * 2.4, -0.9, 0.9)
-		want += nose * clampf((clampf(off * 2.6, -lean, lean) - bank) * 4.0, -2.8, 2.8)
+		want = side * clampf(climb * 3.0, -k.aim_pitch * slow, k.aim_pitch * slow) - Vector3.UP * clampf(off * 2.4, -k.aim_turn * slow, k.aim_turn * slow)
+		want += nose * clampf((clampf(off * 2.6, -lean, lean) - bank) * 4.0, -k.level_rate, k.level_rate)
 	elif turn_active and not steep and absf(stick.x) < 0.05:
-		want = side * pitch * 0.8 - Vector3.UP * turn * 0.7
-		want += nose * clampf((turn * minf(lean, 0.95) - bank) * 4.0, -2.8, 2.8)
+		want = side * pitch * 0.8 - Vector3.UP * turn * k.turn_rate * slow
+		want += nose * clampf((turn * minf(lean, 0.95) - bank) * 4.0, -k.level_rate, k.level_rate)
 	else:
-		want = basis.x * pitch + nose * stick.x * 2.9 - basis.y * rudder * 0.4 - Vector3.UP * sin(bank) * 0.3
+		want = basis.x * pitch + nose * stick.x * k.roll_rate - basis.y * rudder * 0.4 - Vector3.UP * sin(bank) * 0.3
 		# Hands off: the jet turns the right way up by itself
 		if absf(stick.x) < 0.05 and absf(stick.y) < 0.2 and not steep:
 			want -= nose * clampf(bank * 1.6, -1.1, 1.1)
+	# Close to the ground with the wheels out: wings level, nose a little up, so that the wheels touch first
+	if gear_down and low < 40.0 * k.flare and not steep:
+		var pitch_now := asin(clampf(nose.y, -1.0, 1.0))
+		var near := smoothstep(30.0 * k.flare, 9.0 * k.flare, low)
+		var up_rate := want.dot(side)
+		want += side * (maxf(up_rate, (0.05 - pitch_now) * 4.0) - up_rate) * near
 	var local := want * basis
-	stick_out = Vector2(clampf(-local.z / 2.9, -1.0, 1.0), clampf(local.x / 1.05, -1.0, 1.0))
-	return (local - w) * 8.0
+	stick_out = Vector2(clampf(-local.z / k.roll_rate, -1.0, 1.0), clampf(local.x / k.pitch_rate, -1.0, 1.0))
+	return (local - w) * k.response
 
 func _systems(dt: float) -> void:
 	throttle = clampf(throttle, 0.0, 1.0)
@@ -303,12 +328,34 @@ func _systems(dt: float) -> void:
 	rpm = move_toward(rpm, power, dt * clampf(0.12 + absf(power - rpm) * 1.4, 0.12, 0.42))
 	if throttle < 0.98:
 		afterburner_on = false
-	ab = move_toward(ab, 1.0 if afterburner_on and rpm > 0.93 else 0.0, dt * 1.1)
-	gear = move_toward(gear, 1.0 if gear_down else 0.0, dt / 5.0)
+	ab = move_toward(ab, 1.0 if afterburner_on and k.thrust_ab > 0.0 and rpm > 0.93 else 0.0, dt * 1.1)
+	if arcade:
+		_auto_gear(dt)
+	gear = move_toward(gear, 1.0 if gear_down else 0.0, dt / (2.2 if arcade else 5.0))
 	if flap_auto:
-		flap_target = 1.0 if gear_down and speed < 135.0 else 0.0
-	flaps = move_toward(flaps, flap_target if speed < 190.0 else 0.0, dt / 3.5)
+		flap_target = 1.0 if gear_down and speed < 135.0 * k.vs else 0.0
+	flaps = move_toward(flaps, flap_target if speed < 190.0 * k.vs else 0.0, dt / 3.5)
 	airbrake = move_toward(airbrake, brake, dt * 2.2)
+
+## Simple flying: the wheels come down by themselves on the way to a landing, and go up again when the jet climbs away.
+func _auto_gear(dt: float) -> void:
+	_gear_wait = maxf(_gear_wait - dt, 0.0)
+	if on_ground or _gear_wait > 0.0 or not _auto_gear_done:
+		return
+	var low := agl < 260.0 and speed < maxf(215.0 * k.vs, k.v_cruise * 1.13) and throttle < 0.6 and vel.y < 1.0
+	if not gear_down and low and _runway_ahead():
+		gear_down = true
+	elif gear_down and _air_time > 4.0 and throttle > 0.7 and vel.y > 3.0 and agl > 60.0:
+		gear_down = false
+
+## Flat, dry ground where the jet will be in the next seconds, or a runway below.
+func _runway_ahead() -> bool:
+	if World.surface_at(pos.x, pos.z) > World.height_at(pos.x, pos.z) + 0.05:
+		return _paved(pos.x + vel.x * 5.0, pos.z + vel.z * 5.0)
+	for t: float in [0.0, 3.0, 7.0, 12.0]:
+		if _paved(pos.x + vel.x * t, pos.z + vel.z * t):
+			return true
+	return agl < 60.0 and speed < 115.0 * k.vs and World.normal_at(pos.x, pos.z).y > 0.985
 
 func _air_data() -> void:
 	speed = vel.length()
@@ -328,33 +375,42 @@ static func air_density(h: float) -> float:
 ## Lift coefficient: straight up to about 18 degrees, best near 24, then it breaks away gently.
 func _lift(a: float) -> float:
 	var w := smoothstep(0.314, 0.663, absf(a))
-	return lerpf(LIFT_SLOPE * a + FLAP_LIFT * flaps, 2.0 * sin(a) * cos(a), w) * (1.0 - 0.3 * smoothstep(1.0, 1.7, mach))
+	return lerpf(k.lift_slope * a + k.flap_lift * flaps, 2.0 * sin(a) * cos(a), w) * (1.0 - 0.3 * smoothstep(1.0, 1.7, mach))
 
 func _drag_zero(m: float) -> float:
-	return 0.0185 + 0.043 * smoothstep(0.86, 1.11, m) - 0.015 * smoothstep(1.2, 1.8, m)
+	return k.drag_zero + 0.043 * smoothstep(0.86, 1.11, m) - 0.015 * smoothstep(1.2, 1.8, m)
 
 func _induced(cl: float) -> float:
-	return INDUCED * cl * cl * (1.0 + 1.1 * smoothstep(0.7, 1.05, mach))
+	return k.induced * cl * cl * (1.0 + 1.1 * smoothstep(0.7, 1.05, mach))
 
 func _thrust_shape(power: float) -> float:
 	return pow(air_density(pos.y) / 1.225, power) * (0.37 + 0.63 * smoothstep(0.08, 0.5, mach))
 
+## Full power without afterburner: a fan loses thrust with speed, a propeller even more.
+func _static_thrust() -> float:
+	match k.engine:
+		&"fan": return k.thrust_dry * pow(air_density(pos.y) / 1.225, 0.8) * maxf(1.0 - 0.75 * mach, 0.2)
+		&"prop": return minf(k.thrust_dry, k.power * 0.84 / maxf(speed, 20.0)) * pow(air_density(pos.y) / 1.225, 0.9)
+	return k.thrust_dry * _thrust_shape(0.75)
+
 func _thrust() -> float:
-	var dry := THRUST_DRY * _thrust_shape(0.75) * (0.035 + 0.965 * pow(rpm, 1.25))
-	var full := THRUST_AB * _thrust_shape(0.7) * (1.0 + 0.3 * maxf(mach - 0.7, 0.0))
+	var dry := _static_thrust() * (0.035 + 0.965 * pow(rpm, 1.25))
+	if k.thrust_ab <= 0.0:
+		return dry
+	var full := k.thrust_ab * _thrust_shape(0.7) * (1.0 + 0.3 * maxf(mach - 0.7, 0.0))
 	return lerpf(dry, full, ab)
 
 ## Angle of attack that gives this lift force, by a few steps of Newton's method.
 func _alpha_for(lift: float, thrust: float, a_max: float) -> float:
-	var qs := maxf(q * WING, 2000.0)
-	var slope := qs * LIFT_SLOPE + thrust
-	var a := clampf((lift - qs * FLAP_LIFT * flaps) / slope, -0.3, a_max)
+	var qs := maxf(q * k.wing, 2000.0)
+	var slope := qs * k.lift_slope + thrust
+	var a := clampf((lift - qs * k.flap_lift * flaps) / slope, -0.3, a_max)
 	for i in 3:
 		a = clampf(a + (lift - qs * _lift(a) - thrust * sin(a)) / slope, -0.3, a_max)
 	return a
 
 func _air_law(dt: float, w: Vector3, limit: Vector3, v_hat: Vector3, accel: Vector3, thrust: float, qs: float) -> Vector3:
-	var weight := MASS * G
+	var weight := k.mass * G
 	# Bank angle around the flight path
 	var right := v_hat.cross(Vector3.UP)
 	var flat := right.length()
@@ -367,14 +423,14 @@ func _air_law(dt: float, w: Vector3, limit: Vector3, v_hat: Vector3, accel: Vect
 	var a_lim := deg_to_rad(20.0 if assist else 29.0)
 	if wheel_h < 12.0:
 		a_lim = minf(a_lim, deg_to_rad(13.5 + wheel_h * 0.8))
-	var a_top := _alpha_for(N_MAX * weight, thrust, a_lim)
-	var a_low := maxf(_alpha_for(N_MIN * weight, thrust, a_lim), deg_to_rad(-12.0))
-	var p_top := lerpf(1.5, 3.7, clampf((speed - 60.0) / 130.0, 0.0, 1.0)) * (0.72 if assist else 1.0)
+	var a_top := _alpha_for(k.n_max * weight, thrust, a_lim)
+	var a_low := maxf(_alpha_for(k.n_min * weight, thrust, a_lim), deg_to_rad(-12.0))
+	var p_top := lerpf(1.5, 3.7, clampf((speed - 60.0 * k.vs) / (130.0 * k.vs), 0.0, 1.0)) * k.roll_k * (0.72 if assist else 1.0)
 	p_top *= 1.0 - 0.45 * smoothstep(0.2, 0.45, absf(alpha))
 	var bank_max := PI
 	if assist:
 		# Tight for landing; clean and fast it allows steep turns just above the ground
-		if gear > 0.5 and speed < 125.0:
+		if gear > 0.5 and speed < 125.0 * k.vs:
 			bank_max = lerpf(0.42, 1.2, minf(wheel_h / 220.0, 1.0))
 		elif wheel_h < 90.0:
 			bank_max = lerpf(0.45, 1.3, clampf(wheel_h / 55.0, 0.0, 1.0))
@@ -450,7 +506,7 @@ func _air_law(dt: float, w: Vector3, limit: Vector3, v_hat: Vector3, accel: Vect
 				p_cmd = -signf(bank) * minf((absf(bank) - bank_max) * 4.0, 1.5)
 
 	# Easier flare: the sink rate is eased towards 1 m/s near the ground
-	if assist and gear > 0.5 and speed < 120.0 and wheel_h < 45.0:
+	if assist and gear > 0.5 and speed < 120.0 * k.vs and wheel_h < 45.0:
 		var sink_ok := -(1.0 + wheel_h * 0.21)
 		if vel.y < sink_ok:
 			n_cmd = maxf(n_cmd, 1.0 + clampf((sink_ok - vel.y) * 0.45, 0.0, 1.0))
@@ -490,8 +546,8 @@ func _air_law(dt: float, w: Vector3, limit: Vector3, v_hat: Vector3, accel: Vect
 ## Coordinated turn: returns load factor and roll rate. The bank is what the wings can carry with some
 ## reserve, 60 to 70 degrees at normal speeds. Pitch input changes the climb angle, else height is held.
 func _turn_law(dt: float, bank_max: float, a_lim: float, p_top: float, qs: float) -> Vector2:
-	var n_have := minf(qs * _lift(minf(a_lim, 0.35) * 0.85) / (MASS * G) * 0.9, 6.0)
-	var steep := lerpf(1.05, 1.17, smoothstep(110.0, 200.0, speed)) * (1.0 - 0.25 * maxf(stick.y, 0.0))      # a climb needs lift too
+	var n_have := minf(qs * _lift(minf(a_lim, 0.35) * 0.85) / (k.mass * G) * 0.9, minf(6.0, k.n_max * 0.85))
+	var steep := lerpf(1.05, 1.17, smoothstep(110.0 * k.vs, 200.0 * k.vs, speed)) * (1.0 - 0.25 * maxf(stick.y, 0.0))      # a climb needs lift too
 	var bank_want := turn * minf(minf(steep, bank_max), acos(1.0 / maxf(n_have, 1.03)))
 	if absf(stick.y) > 0.02:
 		_gamma_ref = clampf(_gamma_ref + stick.y * 0.3 * dt, maxf(gamma - 0.2, -0.7), minf(gamma + 0.2, 0.7))
@@ -513,7 +569,7 @@ func _aim_law(target: Vector3, v_hat: Vector3, right: Vector3, bank_max: float, 
 	var side := target - v_hat * c
 	if side.length() < 0.02 and c < 0.0:
 		side = right
-	var n_have := minf(N_MAX, q * WING * 1.45 / (MASS * G))
+	var n_have := minf(k.n_max, q * k.wing * 1.45 / (k.mass * G))
 	var turn := minf(angle * 1.15, n_have * 0.95 * G / maxf(speed, 40.0))
 	var need := up * cos(gamma)
 	if angle > 1e-4:
@@ -527,7 +583,7 @@ func _aim_law(target: Vector3, v_hat: Vector3, right: Vector3, bank_max: float, 
 	var p := 0.0
 	if need.length() > 0.25:
 		p = clampf(wrapf(bank_want - bank, -PI, PI) * 3.2, -p_top, p_top)
-	return Vector2(clampf(need.dot(basis.y), -1.8, N_MAX), p)
+	return Vector2(clampf(need.dot(basis.y), maxf(-1.8, k.n_min), k.n_max), p)
 
 func _ground_law(dt: float, w: Vector3, limit: Vector3) -> Vector3:
 	bank = -asin(clampf(basis.x.y, -1.0, 1.0))
@@ -535,13 +591,13 @@ func _ground_law(dt: float, w: Vector3, limit: Vector3) -> Vector3:
 	var want := 0.0
 	var side_cmd := rudder + stick.x * 0.6 + turn
 	if aim_on:
-		if speed > 62.0:
-			want = clampf(asin(clampf(aim.y, -1.0, 1.0)) * 1.3, 0.0, 0.2)
+		if speed > 62.0 * k.vs:
+			want = clampf(asin(clampf(aim.y, -1.0, 1.0)) * 1.3, 0.0, 0.2 * k.rotate_most)
 		var side := aim * basis
 		if turn == 0.0:
 			side_cmd += clampf(atan2(side.x, maxf(-side.z, 0.05)) * 2.5, -1.0, 1.0)
 	elif stick.y > 0.0:
-		want = sqrt(stick.y) * 0.21
+		want = sqrt(stick.y) * 0.21 * k.rotate_most
 	side_cmd = clampf(side_cmd, -1.0, 1.0)
 	turn_active = false
 	# The nose comes down slowly after landing
@@ -560,9 +616,9 @@ func _guard(dt: float) -> void:
 	_guard_clock += 1
 	if _guard_clock % 6 == 0:
 		_need = 0.0
-		var landing := gear > 0.5 and speed < 125.0 and vel.y > -10.0
+		var landing := gear > 0.5 and speed < 125.0 * k.vs and vel.y > -10.0
 		if not on_ground and _air_time > 3.0 and not landing:
-			var n_have := clampf(q * WING * 1.45 / (MASS * G) - 1.0, 0.6, 7.5)
+			var n_have := clampf(q * k.wing * 1.45 / (k.mass * G) - 1.0, 0.6, 7.5)
 			var delay := 0.45 + absf(bank) * 0.35
 			for t: float in GUARD_TIMES:
 				var p := pos + vel * t
@@ -576,7 +632,7 @@ func _guard(dt: float) -> void:
 		var x_side := absf(pos.x) > absf(pos.z)
 		var edge := absf(pos.x) if x_side else absf(pos.z)
 		var out_speed := vel.x * signf(pos.x) if x_side else vel.z * signf(pos.z)
-		var reach := edge + maxf(out_speed, 0.0) * (1.0 + maxf(out_speed, 0.0) / (8.0 * G))
+		var reach := edge + maxf(out_speed, 0.0) * (2.2 if arcade else 1.0 + maxf(out_speed, 0.0) / (8.0 * G))
 		if reach > EDGE and out_speed > 0.0:
 			edge_turning = true
 		elif out_speed < -0.35 * speed or edge < 11000.0:
@@ -588,7 +644,7 @@ func _guard(dt: float) -> void:
 			warning = "STALL"
 		elif edge_turning or (out_speed > 0.0 and reach + out_speed * 6.0 > EDGE):
 			warning = "TURN BACK"
-		elif not on_ground and _air_time > 8.0 and ((gear < 0.5 and agl < 150.0 and speed < 105.0 and vel.y < -1.0) or (gear > 0.5 and speed > 165.0)):
+		elif not on_ground and _air_time > 8.0 and ((gear < 0.5 and agl < 150.0 and speed < 105.0 * k.vs and vel.y < -1.0) or (gear > 0.5 and speed > 165.0 * k.vs)):
 			warning = "GEAR"
 	var help := smoothstep(0.5, 0.8, _need) if assist or edge_turning else 0.0
 	if pull_help > 0.3 and _need > 0.12 and help < 0.85 and (assist or edge_turning):
@@ -610,6 +666,8 @@ func _report_touchdown(sink: float) -> void:
 	touchdown.emit(sink, quality)
 
 func _crash(why := "") -> void:
+	if safe:
+		return
 	crash_reason = why
 	crashed = true
 	on_ground = false

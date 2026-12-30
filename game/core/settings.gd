@@ -16,6 +16,7 @@ const DEFAULTS := {
 	"invert_pitch": false, "mouse_flight": true, "assist": true, "sensitivity": 1.0,
 	"units": 0,              # 0 = knots/feet, 1 = km/h and metres
 	"fov": 70.0,
+	"aircraft": "light",     # see fleet/fleet.gd
 }
 var _v := DEFAULTS.duplicate()
 

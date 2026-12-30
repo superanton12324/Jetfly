@@ -21,3 +21,4 @@
 - Not seen in a live run: canopy, thunder, touchdown with the real jet, volume sliders, the pages of the real menu.
 - All wav and ogg files together are 54 MB; the imported ones are about a fifth of the wav size.
 - The canopy and the parked, silent engine have no state in JetState yet: rpm 0 sounds as idle.
+- `prop_engine`, `prop_wash`, `fan_buzz`: propeller aircraft and airliner, mixed in audio.gd `_engine()` by `craft.sound`.

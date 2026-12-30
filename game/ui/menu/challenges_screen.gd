@@ -127,6 +127,7 @@ func _draw() -> void:
 	var x := size.x - SIDE_W
 	S.vline(self, x, 0, size.y, S.LINE_STRONG)
 	keys_line(self, S.MARGIN, size.y - 40, [["Esc", "B", "Back"]])
+	S.text(self, S.body(), Vector2(S.MARGIN + 130, size.y - 40), "All flown in the %s, so times can be compared." % Fleet.get_plane(Fleet.DEFAULT).name, S.T_SMALL, S.MUTED)
 	if c.is_empty():
 		return
 	x += 36

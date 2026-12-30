@@ -6,17 +6,17 @@ const JUMP := 200.0                  # metres in one frame that count as a telep
 var state: JetState = null
 var explosion: Node3D
 var _clock := 0.0
-var _flame := MeshInstance3D.new()
-var _face := MeshInstance3D.new()
+var plane := PlaneSpec.new()
+var _flames: Array[MeshInstance3D] = [MeshInstance3D.new(), MeshInstance3D.new()]     # one for each engine
+var _faces: Array[MeshInstance3D] = [MeshInstance3D.new(), MeshInstance3D.new()]
 var _vapour := MeshInstance3D.new()
 var _glow := OmniLight3D.new()
-var _contrail: VfxRibbon
-var _exhaust: VfxRibbon
+var _contrails: Array[VfxRibbon] = []
+var _exhausts: Array[VfxRibbon] = []
 var _tips: Array[VfxRibbon] = []
 var _puffs: VfxPool                  # tyre smoke and dust
 var _flakes: VfxPool                 # leaves and grass
-var _at := {"Nozzle": Vector3(0, 0, 6.2), "TipL": Vector3(-4.76, 0, 2.7), "TipR": Vector3(4.76, 0, 2.7),
-	"WheelNose": Vector3(0, -1.95, -3.05), "WheelL": Vector3(-1.18, -1.95, 0.35), "WheelR": Vector3(1.18, -1.95, 0.35)}
+var _tails: Array[Vector3] = []      # where smoke and contrails begin
 var _last := Transform3D.IDENTITY
 var _fresh := true
 var _was_crashed := false
@@ -28,19 +28,26 @@ var _wing := 0.0; var _root := 0.0; var _cone := 0.0; var _vortex := 0.0
 
 func bind(s: JetState) -> void:
 	state = s
-	_find_markers()
 	restart()
 
+func set_plane(p: PlaneSpec) -> void:
+	plane = p
+	if is_node_ready():
+		_place()
+		restart()
+
 func _ready() -> void:
-	_flame.mesh = _tube(1.15, 12.5)
-	_flame.material_override = _mat("flame", 5)
-	_face.mesh = QuadMesh.new(); (_face.mesh as QuadMesh).size = Vector2(0.86, 0.86)
-	_face.material_override = _mat("hot_face", 4)
+	var tube := _tube(1.15, 12.5); var hot := _mat("flame", 5)
+	var quad := QuadMesh.new(); quad.size = Vector2(0.86, 0.86)
+	var glow := _mat("hot_face", 4)
+	for i in 2:
+		_flames[i].mesh = tube; _flames[i].material_override = hot
+		_faces[i].mesh = quad; _faces[i].material_override = glow
 	var box := BoxMesh.new(); box.size = Vector3(13, 7, 15)
 	_vapour.mesh = box
 	_vapour.material_override = _mat("vapour", 3)
 	_vapour.custom_aabb = AABB(Vector3(-6.5, -2.9, -5), Vector3(13, 7, 15))
-	for m: MeshInstance3D in [_flame, _face, _vapour]:
+	for m: MeshInstance3D in [_flames[0], _flames[1], _faces[0], _faces[1], _vapour]:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		(m.material_override as ShaderMaterial).set_shader_parameter("noise", VfxPool.noise())
@@ -48,16 +55,16 @@ func _ready() -> void:
 	_glow.light_color = Color(1.0, 0.52, 0.24); _glow.omni_range = 26.0; _glow.omni_attenuation = 1.4
 	_glow.shadow_enabled = false; _glow.visible = false
 	add_child(_glow)
-	_contrail = VfxRibbon.new(1500, 40.0, {"albedo": Vector3(0.95, 0.96, 0.98), "opacity": 0.85, "life": 190.0, "width0": 1.6, "width1": 34.0,
-		"spread_time": 45.0, "appear": 0.10, "lump": 34.0, "erosion": 0.62, "near_fade": 30.0, "sway": 16.0})
-	_exhaust = VfxRibbon.new(96, 9.0, {"albedo": Vector3(0.30, 0.27, 0.24), "opacity": 0.16, "life": 3.2, "width0": 0.7, "width1": 4.2,
-		"spread_time": 1.4, "appear": 0.015, "lump": 9.0, "erosion": 0.5, "near_fade": 9.0})
+	for i in 2: _contrails.append(VfxRibbon.new(1500, 40.0, {"albedo": Vector3(0.95, 0.96, 0.98), "opacity": 0.85, "life": 190.0, "width0": 1.6, "width1": 34.0,
+		"spread_time": 45.0, "appear": 0.10, "lump": 34.0, "erosion": 0.62, "near_fade": 30.0, "sway": 16.0}))
+	for i in 2: _exhausts.append(VfxRibbon.new(96, 9.0, {"albedo": Vector3(0.30, 0.27, 0.24), "opacity": 0.16, "life": 3.2, "width0": 0.7, "width1": 4.2,
+		"spread_time": 1.4, "appear": 0.015, "lump": 9.0, "erosion": 0.5, "near_fade": 9.0}))
 	for i in 2:
 		_tips.append(VfxRibbon.new(128, 5.0, {"albedo": Vector3(0.95, 0.96, 0.98), "opacity": 0.9, "life": 1.5, "width0": 0.09, "width1": 0.55,
 			"spread_time": 0.8, "appear": 0.0, "lump": 2.6, "erosion": 0.35, "near_fade": 1.0}))
 	_puffs = VfxPool.new(280, "puff", VfxPool.book("puff"))
 	_flakes = VfxPool.new(260, "flake")
-	for n: Node in [_contrail, _exhaust, _tips[0], _tips[1], _puffs, _flakes]: add_child(n)
+	for n: Node in _contrails + _exhausts + _tips + [_puffs, _flakes]: add_child(n)
 	explosion = load("res://vfx/explosion.tscn").instantiate()
 	add_child(explosion)
 	Game.mode_changed.connect(func(_m): restart())
@@ -67,7 +74,7 @@ func _ready() -> void:
 
 func _quality() -> void:
 	var q := clampi(Settings.get_value("quality"), 0, 3)
-	_flame.material_override.set_shader_parameter("steps", [10, 14, 20, 28][q])
+	_flames[0].material_override.set_shader_parameter("steps", [10, 14, 20, 28][q])
 	_vapour.material_override.set_shader_parameter("steps", [10, 14, 20, 28][q])
 	_puffs.param("has_motion", q > 0)
 
@@ -84,23 +91,21 @@ static func _tube(r: float, length: float) -> ArrayMesh:
 	st.append_from(c, 0, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, length * 0.5)))
 	return st.commit()
 
-func _find_markers() -> void:
-	var p := get_parent()
-	if p == null: return
-	for n: String in _at:
-		for m: Node3D in p.find_children(n, "Marker3D", true, false):
-			var x := m.transform; var q := m.get_parent()
-			while q != p and q is Node3D:
-				x = (q as Node3D).transform * x; q = q.get_parent()
-			_at[n] = x.origin
-			break
-	_place()
-
 func _place() -> void:
 	if _glow.get_parent() == null: return
-	_flame.position = _at.Nozzle + Vector3(0, 0, -0.12)
-	_face.position = _at.Nozzle + Vector3(0, 0, -0.75)
-	_glow.position = _at.Nozzle + Vector3(0, 0, 2.4)
+	var mid := Vector3.ZERO
+	for v: Vector3 in plane.nozzles: mid += v / plane.nozzles.size()
+	for i in 2:
+		var on := i < plane.nozzles.size()
+		_flames[i].visible = false; _faces[i].visible = false
+		if on:
+			_flames[i].position = plane.nozzles[i] + Vector3(0, 0, -0.12)
+			_faces[i].position = plane.nozzles[i] + Vector3(0, 0, -0.75)
+			_flames[i].scale = Vector3.ONE * maxf(plane.flame, 0.1); _faces[i].scale = Vector3.ONE * maxf(plane.hot, 0.1)
+	_glow.position = mid + Vector3(0, 0, 2.4)
+	_vapour.position = plane.vapour_at; _vapour.scale = Vector3.ONE * maxf(plane.vapour, 0.1)
+	# Engines side by side leave one trail, engines under the wings two
+	_tails.assign(plane.nozzles if plane.nozzles.size() > 1 and plane.nozzles[0].distance_to(plane.nozzles[1]) > 3.0 else [mid])
 
 ## Forgets all trails, for a new flight.
 func restart() -> void:
@@ -108,8 +113,8 @@ func restart() -> void:
 	_was_crashed = false
 	_wing = 0.0; _root = 0.0; _cone = 0.0; _vortex = 0.0
 	_wheel_burn = [0.0, 0.0, 0.0]; _wheel_air = [0.0, 0.0, 0.0]
-	if _contrail == null: return
-	for r: VfxRibbon in [_contrail, _exhaust, _tips[0], _tips[1]]: r.clear()
+	if _contrails.is_empty(): return
+	for r: VfxRibbon in _contrails + _exhausts + _tips: r.clear()
 	_puffs.clear(); _flakes.clear()
 	explosion.clear()
 
@@ -139,22 +144,24 @@ func _process(dt: float) -> void:
 
 func _engine(s: JetState, alive: bool) -> void:
 	var ab := s.afterburner if alive else 0.0
-	_flame.visible = ab > 0.02
-	if _flame.visible:
-		var m: ShaderMaterial = _flame.material_override
+	var lit := ab > 0.02 and plane.flame > 0.0
+	if lit:
+		var m: ShaderMaterial = _flames[0].material_override
 		m.set_shader_parameter("power", ab)
 		m.set_shader_parameter("air", clampf(s.altitude / 12000.0, 0.0, 1.0))
 		m.set_shader_parameter("clock", _clock)
-	var heat := clampf(0.42 * s.engine_rpm * s.engine_rpm + 0.6 * ab, 0.0, 1.0) if alive else 0.0
-	_face.visible = heat > 0.02
-	_face.material_override.set_shader_parameter("heat", heat)
-	_face.material_override.set_shader_parameter("clock", _clock)
-	_glow.visible = ab > 0.02
+	var heat := clampf(0.42 * s.engine_rpm * s.engine_rpm + 0.6 * ab, 0.0, 1.0) if alive and plane.hot > 0.0 else 0.0
+	for i in plane.nozzles.size():
+		_flames[i].visible = lit
+		_faces[i].visible = heat > 0.02
+	_faces[0].material_override.set_shader_parameter("heat", heat)
+	_faces[0].material_override.set_shader_parameter("clock", _clock)
+	_glow.visible = lit
 	_glow.light_energy = ab * (3.4 + 0.5 * sin(_clock * 47.0) + 0.35 * sin(_clock * 83.0))
 
 func _air(s: JetState, x: Transform3D, dt: float, alive: bool) -> void:
 	if not alive:
-		for r: VfxRibbon in [_contrail, _exhaust, _tips[0], _tips[1]]: r.cut(dt)
+		for r: VfxRibbon in _contrails + _exhausts + _tips: r.cut(dt)
 		_vapour.visible = false
 		return
 	var damp := clampf(1.1 - s.altitude / 7000.0, 0.25, 1.0)     # more water in low air
@@ -165,7 +172,7 @@ func _air(s: JetState, x: Transform3D, dt: float, alive: bool) -> void:
 	_root = lerpf(_root, clampf(smoothstep(3.6, 7.0, pull) + smoothstep(13.0, 22.0, s.aoa) * 0.8, 0.0, 1.0) * q * damp, ease)
 	_vortex = lerpf(_vortex, smoothstep(2.9, 5.5, pull) * q * lerpf(0.5, 1.0, damp), ease)
 	_cone = lerpf(_cone, smoothstep(0.935, 0.975, s.mach) * (1.0 - smoothstep(1.02, 1.07, s.mach)) * clampf(1.25 - s.altitude / 5000.0, 0.0, 1.0), 1.0 - exp(-dt * 4.0))
-	_vapour.visible = maxf(_wing, maxf(_root, _cone)) > 0.02
+	_vapour.visible = plane.vapour > 0.0 and maxf(_wing, maxf(_root, _cone)) > 0.02
 	if _vapour.visible:
 		var m: ShaderMaterial = _vapour.material_override
 		m.set_shader_parameter("wing", _wing if _wing > 0.02 else 0.0)
@@ -173,20 +180,21 @@ func _air(s: JetState, x: Transform3D, dt: float, alive: bool) -> void:
 		m.set_shader_parameter("cone", _cone if _cone > 0.02 else 0.0)
 		m.set_shader_parameter("mach", s.mach)
 		m.set_shader_parameter("clock", _clock)
-	_tips[0].push(x * (_at.TipL as Vector3), _vortex, dt)
-	_tips[1].push(x * (_at.TipR as Vector3), _vortex, dt)
-	var tail: Vector3 = x * (_at.Nozzle as Vector3)
-	_contrail.push(tail, smoothstep(5700.0, 6500.0, s.altitude) * smoothstep(0.3, 0.7, s.engine_rpm), dt)
-	_exhaust.push(tail, smoothstep(0.5, 0.95, s.engine_rpm) * (1.0 - 0.7 * s.afterburner) * smoothstep(30.0, 90.0, s.airspeed), dt)
+	_tips[0].push(x * plane.tips[0], _vortex, dt)
+	_tips[1].push(x * plane.tips[1], _vortex, dt)
+	for i in _tails.size():
+		var tail: Vector3 = x * _tails[i]
+		_contrails[i].push(tail, smoothstep(5700.0, 6500.0, s.altitude) * smoothstep(0.3, 0.7, s.engine_rpm), dt)
+		_exhausts[i].push(tail, plane.smoke * smoothstep(0.5, 0.95, s.engine_rpm) * (1.0 - 0.7 * s.afterburner) * smoothstep(30.0, 90.0, s.airspeed), dt)
 
 func _ground(s: JetState, x: Transform3D, dt: float) -> void:
 	# Tyre smoke: each wheel by itself, when it meets the ground after a time in the air.
 	var speed := s.velocity.length()
 	for i in 3:
-		var w: Vector3 = _at[["WheelNose", "WheelL", "WheelR"][i]]
+		var w := plane.wheels[i]
 		var p := x * w
 		if s.on_ground and s.gear > 0.9 and p.y < World.surface_at(p.x, p.z) + 0.10:
-			if _wheel_air[i] > 0.35 and speed > 35.0:
+			if _wheel_air[i] > 0.35 and speed > 35.0 * plane.vs:
 				_wheel_burn[i] = 0.34 if i > 0 else 0.2
 			_wheel_air[i] = 0.0
 		else:

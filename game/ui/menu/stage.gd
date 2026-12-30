@@ -1,6 +1,6 @@
 extends Node3D
 ## The picture behind the menu: the jet in the hero hangar, or a live view of a place in the world.
-const JET := "res://jet/jet_visual.tscn"
+const Loader := preload("res://fleet/loader.gd")
 const SHOT_TIME := 15.0
 ## Camera moves around the jet, in jet space (-z = nose): from, to, look from, look to, lens, sideways shift.
 const SHOTS := [
@@ -10,6 +10,10 @@ const SHOTS := [
 ]
 var cam := Camera3D.new()
 var jet: Node3D
+var plane: StringName             # which aircraft stands there
+var _next: StringName            # and which one is on its way
+var _loader: RefCounted
+var _files: RefCounted           # keeps the files of the one that stands there
 var base := Transform3D()         # where the jet stands
 var _attr := CameraAttributesPractical.new()
 var _dark := ColorRect.new()
@@ -22,6 +26,7 @@ var _place := {}                  # live view: from, dir, speed. Empty = hangar
 var _want := {}
 var _wait := -1.0
 var _found := false
+var _wait_plane := 0.0
 var _search := 0.0
 
 func _ready() -> void:
@@ -36,11 +41,10 @@ func _ready() -> void:
 	cam.near = 0.2
 	cam.far = 60000.0
 	add_child(cam)
-	if ResourceLoader.exists(JET):
-		jet = load(JET).instantiate()
-		if "night_override" in jet:
-			jet.night_override = 0.0      # no navigation lights indoors
-		add_child(jet)
+	_next = Fleet.chosen()
+	_loader = Loader.new(_next)
+	while not _loader.ready(): OS.delay_msec(2)
+	_swap()
 	_copy_exposure()
 	cam.attributes = _attr
 	_find_hangar()
@@ -62,10 +66,25 @@ func _find_hangar() -> void:
 		base = n.global_transform.orthonormalized()
 	else:
 		base = Game.spawn_transform(&"runway").translated(Vector3.DOWN * 0.12)
-	if jet:
-		var w := jet.find_child("WheelNose", true, false) as Node3D
-		base.origin.y += -w.position.y if w else 1.95
-		jet.global_transform = base
+	_stand()
+
+func _stand() -> void:
+	if jet: jet.global_transform = base.translated(Vector3.UP * -Fleet.get_plane(plane).wheels[1].y)
+
+func _swap() -> void:
+	if jet: jet.queue_free()
+	plane = _next; _files = _loader; _loader = null
+	jet = Fleet.make_visual(plane)
+	jet.night_override = 0.0      # no navigation lights indoors
+	add_child(jet)
+	_stand()
+
+## Puts another aircraft in the hangar. Its files are read in the background; the light goes out for a moment when it comes.
+func show_plane(id: StringName) -> void:
+	if id == _next: return
+	_next = id
+	_loader = Loader.new(id) if id != plane else null
+	_wait_plane = 0.18
 
 func show_hangar() -> void:
 	if _place.is_empty() and _want.is_empty():
@@ -91,12 +110,18 @@ func _process(dt: float) -> void:
 	if _wait > 0.0:
 		_wait -= dt
 	var changing := not _want.is_empty() and _wait <= 0.0
+	_wait_plane -= dt
+	var new_plane: bool = _loader != null and _wait_plane <= 0.0 and _loader.ready()
+	changing = changing or new_plane
 	var last := _t > SHOT_TIME - 0.45 and _place.is_empty()
 	var dark := move_toward(_dark.color.a, 1.0 if changing or last else 0.0, dt / (0.18 if changing else 0.45))
 	_dark.color.a = dark
 	_dark.visible = dark > 0.002
 	if dark >= 1.0:
-		if changing:
+		if new_plane:
+			_swap()
+			_shot = 0; _t = 0.0
+		if not _want.is_empty() and _wait <= 0.0:
 			_place = {} if _want.has("hangar") else _want
 			_want = {}
 			_t = 0.0
@@ -114,10 +139,17 @@ func _process(dt: float) -> void:
 		cam.make_current()
 
 func _hangar_view() -> void:
+	var craft := Fleet.get_plane(plane)
 	var s: Array = SHOTS[_shot]
+	var big := craft.chase.x / 17.5
+	if not craft.hangar.is_empty(): s = craft.hangar[_shot]; big = 1.0
+	elif big != 1.0:
+		# The same moves, as far away as the size asks for, at the same height of the eye above the floor
+		var f := Vector3(big, big, big); var low := Vector3(0, 1.95 * big + craft.wheels[1].y, 0)
+		s = [s[0] * f + low, s[1] * f + low, s[2] * f, s[3] * f, s[4]]
 	var k := smoothstep(-0.15, 1.15, _t / SHOT_TIME)
-	var p: Vector3 = base * (s[0] as Vector3).lerp(s[1], k)
-	var l: Vector3 = base * (s[2] as Vector3).lerp(s[3], k)
+	var p: Vector3 = jet.global_transform * (s[0] as Vector3).lerp(s[1], k)
+	var l: Vector3 = jet.global_transform * (s[2] as Vector3).lerp(s[3], k)
 	cam.fov = s[4]
 	cam.look_at_from_position(p, l)
 	var d := p.distance_to(l)

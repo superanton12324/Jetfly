@@ -4,14 +4,11 @@ extends "res://challenges/rules/rule.gd"
 const Gun := preload("res://challenges/gun.gd")
 const Unit := preload("res://challenges/combat/unit.gd")
 const Missiles := preload("res://challenges/combat/missiles.gd")
-const FULL := {"missiles": 6, "bombs": 6, "flares": 8, "gun": 600}
 const REARM := {"missiles": 11.0, "bombs": 9.0, "flares": 7.0}     # seconds for one more
-const HULL := 3                    # hits the jet can take
 const CONE := 0.24                 # half angle of the seeker, radians
 const REACH := 5200.0
 const LOCK_TIME := 1.1
 const BLAST := 48.0
-const STATIONS: Array[Vector3] = [Vector3(-3.4, -0.5, 0.6), Vector3(3.4, -0.5, 0.6), Vector3(-2.4, -0.7, 0.8), Vector3(2.4, -0.7, 0.8)]
 ## [name, x, z of the middle, [kind, dx, dz], ...]
 const WAVES: Array = [
 	["Drones over the salt flat", 10500, 0, ["drone", -500, 300], ["drone", 700, -300], ["drone", 100, -1300]],
@@ -21,17 +18,19 @@ const WAVES: Array = [
 	["Last stand in the Autumn Forests", 10300, -7500, ["interceptor", -1200, 0], ["interceptor", 1200, 0], ["interceptor", 0, -1500], ["launcher", -900, 900], ["launcher", 1000, 800], ["bunker", 100, 700]],
 ]
 
+var craft := Fleet.current()       # the aircraft: what it carries and what it can take
+var full := {"missiles": craft.missiles, "bombs": craft.bombs, "flares": craft.flares, "gun": craft.rounds}
 var gun: Node3D
 var hits := 0                      # the sound module listens to this
 var missiles: Node3D
 var units: Array[RefCounted] = []
 var wave := 0
 var left := 0
-var hull := HULL
+var hull := craft.hits
 var kills := 0
 var weapon := 0                    # 0 = missiles, 1 = bombs
-var stock := {"missiles": 6, "bombs": 6, "flares": 8}
-var rounds := 600.0
+var stock := {"missiles": craft.missiles, "bombs": craft.bombs, "flares": craft.flares}
+var rounds := float(craft.rounds)
 var target: RefCounted
 var lock := 0.0
 var locked := false
@@ -70,7 +69,7 @@ func prepare() -> void:
 	for i in 4:
 		_blasts.append(_effect("res://vfx/explosion.tscn"))
 	var body := CapsuleMesh.new(); body.radius = 0.24; body.height = 2.3
-	for i in 6:
+	for i in 8:
 		_bombs.append({"live": false, "pos": Vector3.ZERO, "vel": Vector3.ZERO, "node": _shape(body, Unit.paint(Color(0.22, 0.24, 0.18)))})
 	var ball := SphereMesh.new(); ball.radius = 0.5; ball.height = 1.0; ball.radial_segments = 12; ball.rings = 6
 	var hot := StandardMaterial3D.new()
@@ -85,7 +84,7 @@ func prepare() -> void:
 	g.show_time = false
 	g.total = WAVES.size()
 	g.objective = "Get ready"
-	_status = {"weapon": "Missiles", "missiles": 6, "bombs": 6, "flares": 8, "gun": 600, "lock": 0.0, "locked": false,
+	_status = {"weapon": "Missiles", "missiles": craft.missiles, "bombs": craft.bombs, "flares": craft.flares, "gun": craft.rounds, "lock": 0.0, "locked": false,
 		"target_pos": Vector3.ZERO, "target_name": "", "target_dist": 0.0, "threat": false, "threat_dir": Vector3.ZERO,
 		"wave": 1, "waves": WAVES.size(), "enemies_left": 0, "score": 0, "hull": 1.0}
 
@@ -173,19 +172,19 @@ func hurt(u: RefCounted, damage: int) -> void:
 	g.say("%s destroyed   +%d" % [u.name, u.points], 1.8)
 	_words()
 	if left == 0:
-		var bonus := maxi(300 - int(_wave_time), 50) + hull * 50
+		var bonus := maxi(300 - int(_wave_time), 50) + roundi(150.0 * hull / craft.hits)      # the same for every aircraft, however tough
 		g.score += bonus
 		g.split(wave - 1, WAVES.size())
 		g.progress = wave
 		_pause = 5.0
 		if wave < WAVES.size():
-			hull = mini(hull + 1, HULL)
+			hull = mini(hull + 1, craft.hits)
 			g.say("Wave %d cleared   +%d" % [wave, bonus], 3.5)
 			g.objective = "Next wave on its way"
 
 func details() -> Array:
 	return [{"label": "Waves cleared", "value": "%d of %d" % [wave if left == 0 else maxi(wave - 1, 0), WAVES.size()]},
-		{"label": "Enemies destroyed", "value": str(kills)}, {"label": "Hits taken", "value": str(HULL - hull)}]
+		{"label": "Enemies destroyed", "value": str(kills)}, {"label": "Hits taken", "value": str(craft.hits - hull)}]
 
 # ---- the player's weapons
 
@@ -193,13 +192,13 @@ func shoot() -> bool:
 	if weapon == 1:
 		return _drop_bomb()
 	if stock.missiles < 1:
-		g.say("No missiles, next one in %d s" % ceili(REARM.missiles - _due.missiles), 1.2)
+		g.say("No missiles, next one in %d s" % ceili(_rearm_time("missiles") - _due.missiles), 1.2)
 	elif not locked or target == null:
 		g.say("No lock yet, keep the target in front of you", 1.2)
 	else:
-		var from: Vector3 = _me.position + _me.basis * STATIONS[_station]
+		var from: Vector3 = _me.position + _me.basis * craft.stations[_station % craft.stations.size()]
 		if missiles.launch(from, _me.velocity - _me.basis.y * 6.0 - _me.basis.z * 25.0, target, true):
-			_station = (_station + 1) % STATIONS.size()
+			_station = (_station + 1) % craft.stations.size()
 			stock.missiles -= 1
 			_play("ab_ignite", -2.0, 1.5)
 			return true
@@ -207,15 +206,15 @@ func shoot() -> bool:
 
 func _drop_bomb() -> bool:
 	if stock.bombs < 1:
-		g.say("No bombs, next one in %d s" % ceili(REARM.bombs - _due.bombs), 1.2)
+		g.say("No bombs, next one in %d s" % ceili(_rearm_time("bombs") - _due.bombs), 1.2)
 		return false
 	for b in _bombs:
 		if not b.live:
 			b.live = true
-			b.pos = _me.position + _me.basis * STATIONS[2 + _station % 2]
+			b.pos = _me.position + _me.basis * craft.stations[craft.stations.size() - 2 + _station % 2]
 			b.vel = _me.velocity - _me.basis.y * 4.0
 			b.node.visible = true
-			_station = (_station + 1) % STATIONS.size()
+			_station = (_station + 1) % craft.stations.size()
 			stock.bombs -= 1
 			_play("clunk_small", -2.0)
 			return true
@@ -274,7 +273,7 @@ func _gun_hit(a: Vector3, b: Vector3) -> bool:
 		if u.life > 0 and absf(a.x - u.pos.x) < 90.0 and absf(a.z - u.pos.z) < 90.0 \
 				and Geometry3D.get_closest_point_to_segment(u.pos, a, b).distance_to(u.pos) < u.size:
 			_spark(u.pos, 1.0)
-			hurt(u, 1)
+			hurt(u, craft.gun_damage)
 			return true
 	return false
 
@@ -305,20 +304,24 @@ func _seek(dt: float) -> void:
 		_beep = 0.11 if locked else lerpf(0.5, 0.2, lock)
 		_play("lock_tick", -11.0, 1.35 if locked else 1.0)
 
+## Aircraft that carry more also get the next one sooner.
+func _rearm_time(k: String) -> float:
+	return REARM[k] * clampf(6.0 / full[k], 0.6, 2.0) if k != "flares" else REARM[k]
+
 func _rearm(dt: float) -> void:
 	var home := _me.on_ground and _me.airspeed < 60.0
 	for k: String in REARM:
-		if stock[k] >= FULL[k]:
+		if stock[k] >= full[k]:
 			_due[k] = 0.0
 			continue
 		_due[k] += dt * (12.0 if home else 1.0)
-		if _due[k] >= REARM[k]:
+		if _due[k] >= _rearm_time(k):
 			_due[k] = 0.0
 			stock[k] += 1
 	if not gun.firing:
-		rounds = minf(rounds + dt * (200.0 if home else 9.0), FULL.gun)
-	if home and hull < HULL:
-		hull = HULL
+		rounds = minf(rounds + dt * (200.0 if home else 9.0), full.gun)
+	if home and hull < craft.hits:
+		hull = craft.hits
 		g.say("Repaired, rearming", 2.5)
 
 func _bombs_and_flares(dt: float) -> void:
@@ -489,7 +492,7 @@ func _tell() -> void:
 	var m: RefCounted = missiles.threat(_me.position)
 	st.threat = m != null
 	st.threat_dir = (m.pos - _me.position).normalized() if m else Vector3.ZERO
-	st.wave = maxi(wave, 1); st.enemies_left = left; st.score = g.score; st.hull = float(hull) / HULL
+	st.wave = maxi(wave, 1); st.enemies_left = left; st.score = g.score; st.hull = float(hull) / craft.hits
 
 func frame(_dt: float) -> void:
 	gun.draw()

@@ -228,6 +228,9 @@ func finish(value: float, details: Array) -> void:
 
 func _end(ok: bool, r: Dictionary) -> void:
 	phase = DONE
+	var jet: Node3D = Game.jet
+	if jet and "model" in jet and not jet.model.crashed and not jet.model.on_ground and c.type != "landing":
+		jet.model.safe = true
 	has_next = false
 	has_aim = false
 	countdown = 0

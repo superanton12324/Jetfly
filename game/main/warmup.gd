@@ -23,6 +23,11 @@ func run(world: Node) -> void:
 		var ring: Node3D = load("res://challenges/ring.gd").new()
 		store.add_child(ring)
 		ring.setup(Vector3.ZERO, Vector3.FORWARD, 30.0, false, frame)
+	# The aircraft of the fleet share their materials, so one stands in for all
+	var plane := PlaneVisual.new()
+	plane.id = "hornbill"
+	plane.plain = true
+	store.add_child(plane)
 	# The forest is drawn without nodes: near plants and their shadows start when the jet comes low
 	var forest: Node = world.nodes.get("vegetation")
 	if forest:

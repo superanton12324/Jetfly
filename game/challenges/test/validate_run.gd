@@ -8,7 +8,7 @@ const Autopilot := preload("res://challenges/test/autopilot.gd")
 const DT := 1.0 / 120.0
 ## From daring to careful. The best result sets gold, the beginner sets bronze.
 const SKILLS := [
-	{"name": "expert", "v": 340.0, "g": 6.0, "ab": true, "wobble": 0.0},
+	{"name": "expert", "v": 415.0, "g": 6.0, "ab": true, "wobble": 0.0},
 	{"name": "good", "v": 270.0, "g": 4.6, "ab": true, "wobble": 3.0},
 	{"name": "beginner", "v": 185.0, "g": 3.2, "ab": false, "wobble": 8.0},
 ]

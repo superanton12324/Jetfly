@@ -84,6 +84,52 @@ def eng_intake():
     return level(filt(x, ("hp", 200, 0.7), ("lp", 8000, 0.6)), -20)
 
 
+def prop_engine():
+    """Three blades and a hard-working engine: blade beat near 120 Hz with many harmonics, exhaust growl under it."""
+    n = 9 * SR; r = rng(61)
+    x = np.zeros((2, n)); shaft = 40.0
+    for k in range(1, 46):
+        f0 = shaft * k
+        blade = k % 3 == 0
+        g = (1.0 if blade else 0.16) * db(-abs(np.log2(f0 / 170)) * (5.2 if f0 > 170 else 4.0)) * np.exp(r.normal() * 0.25)
+        for c in range(2):
+            x[c] += g * tone(n, f0, r, 0.05, 3) * (1 + 0.12 * slow(n, r, 6))
+    # Firing strokes: a pulse train at four per turn, uneven from cylinder to cylinder
+    t = t_axis(n); ph = np.mod(t * shaft * 2, 1.0) * 8
+    amp = 1 + 0.22 * r.normal(size=8)
+    puff = np.exp(-6.0 * np.mod(ph, 1.0)) * amp[np.minimum(ph.astype(int), 7)]
+    puff -= puff.mean()
+    body = wide(n, r, lambda f: hump(f, 340, 6, 9), 0.6)
+    x += 0.5 * filt(puff, ("lp", 900, 0.6), ("hp", 60, 0.7)) + 0.4 * body * (0.4 + puff.clip(0))
+    x = sat(x * 0.42, 1.5)
+    return level(filt(x, ("hp", 45, 0.7), ("lp", 5200, 0.6), ("pk", 480, 0.8, 2.0)), -20)
+
+
+def prop_wash():
+    """Air thrown back by the blades, beating with them."""
+    n = 8 * SR; r = rng(62)
+    t = t_axis(n); beat = 0.5 + 0.5 * np.cos(2 * np.pi * 120 * t)
+    x = wide(n, r, lambda f: hump(f, 700, 6, 6), 0.35) * (0.45 + 0.9 * beat ** 2) * (1 + 0.16 * slow(n, r, 7, 2))
+    x += 0.35 * wide(n, r, lambda f: hump(f, 2400, 8, 8), 0.2) * (0.6 + 0.6 * beat)
+    return level(filt(x, ("hp", 130, 0.7), ("lp", 8000, 0.6)), -20)
+
+
+def fan_buzz():
+    """Large fan at high power: the buzz-saw of its blade tips over a soft blade tone."""
+    n = 9 * SR; r = rng(63)
+    x = np.zeros((2, n)); shaft = 78.0
+    for k in range(3, 44):
+        f0 = shaft * k
+        g = 0.2 * np.exp(r.normal() * 0.5) * db(-abs(np.log2(f0 / 820)) * 5)
+        for c in range(2):
+            x[c] += g * tone(n, f0, r, 0.10, 4) * (1 + 0.25 * slow(n, r, 5))
+    for f0, g in [(shaft * 36, .30), (shaft * 72, .08), (shaft * 23, .16)]:
+        for c in range(2):
+            x[c] += g * sum(tone(n, f0 * (1 + dt), r, 0.25, 5) for dt in (-0.0014, 0.0, 0.0012)) / 1.8
+    x += 0.35 * wide(n, r, lambda f: hump(f, 900, 7, 8), 0.4) * (1 + 0.15 * slow(n, r, 8, 2))
+    return level(filt(x, ("hp", 180, 0.7), ("lp", 6500, 0.6), ("hs", 4000, 0.7, -4)), -20)
+
+
 def wind_rush():
     n = 9 * SR; r = rng(10)
     x = wide(n, r, lambda f: hump(f, 520, 4, 5), 0.25) * (1 + 0.16 * slow(n, r, 6, 2))
@@ -266,7 +312,7 @@ def breath_out_1(): return _breath(34, 1.15, True)
 def breath_out_2(): return _breath(35, .95, True)
 
 
-LOOPS = [eng_rumble, eng_roar, eng_crackle, eng_burner, eng_whine, eng_intake, wind_rush, wind_aoa, buffet, airbrake,
+LOOPS = [eng_rumble, eng_roar, eng_crackle, eng_burner, eng_whine, eng_intake, prop_engine, prop_wash, fan_buzz, wind_rush, wind_aoa, buffet, airbrake,
          hydraulics, roll, canopy_motor, cp_hum]
 SHOTS = [clunk_down, clunk_up, clunk_small, tyre_1, tyre_2, canopy_lock, ab_ignite, boom,
          breath_in_1, breath_in_2, breath_out_1, breath_out_2]

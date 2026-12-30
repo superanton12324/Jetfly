@@ -10,6 +10,7 @@ const FAR := 60000.0
 var mode: StringName = &"chase"
 var camera := Camera3D.new()
 var jet: Node3D                   # flight/jet.gd
+var craft := PlaneSpec.new()      # distances for the aircraft that flies
 var orbit_centre := Vector3(300, 60, 0)
 var orbit_radius := 1500.0
 var orbit_height := 260.0
@@ -157,8 +158,8 @@ func _chase(dt: float, xf: Transform3D, base: float, close: bool) -> void:
 	if pilot.looking_back:
 		dir = (dir * Vector3(-1, -0.4, -1)).normalized()
 	var fast := smoothstep(90.0, 480.0, m.speed)
-	var back := (11.5 if close else 17.5) + clampf(_push * 0.14, -2.0, 3.0) + (1.0 if close else 2.0) * fast
-	var up := (2.1 if close else 3.4) - clampf((_g - 1.0) * 0.12, -0.4, 0.9)
+	var back := (craft.close.x if close else craft.chase.x) + clampf(_push * 0.14, -2.0, 3.0) + (1.0 if close else 2.0) * fast
+	var up := (craft.close.y if close else craft.chase.y) - clampf((_g - 1.0) * 0.12, -0.4, 0.9)
 	var view := _look(dir, _cam_bank * (-1.0 if pilot.looking_back else 1.0))
 	var p: Vector3 = xf.origin - dir * back + view.y * up
 	p.y = maxf(p.y, World.surface_at(p.x, p.z) + 1.3)
@@ -192,8 +193,8 @@ func _cockpit(dt: float, xf: Transform3D, base: float) -> void:
 func _wing(dt: float, xf: Transform3D, base: float) -> void:
 	var pilot: Node = jet.pilot
 	var sgn := -1.0 if pilot.looking_back else 1.0
-	var from := Vector3(6.4 * sgn, 1.5, 5.6)
-	var to := Vector3(-0.6 * sgn, 0.35, -5.5)
+	var from := craft.wing_from * Vector3(sgn, 1, 1)
+	var to := craft.wing_to * Vector3(sgn, 1, 1)
 	var s := _shake(0.0022 * _buffet())
 	var b := Basis.looking_at((to - from).normalized()) * Basis(Vector3.UP, -pilot.look.x + s.y) * Basis(Vector3.RIGHT, pilot.look.y + s.x)
 	_head = _head.lerp(Vector3(0, -clampf((_g - 1.0) * 0.03, -0.1, 0.25), clampf(_push * 0.02, -0.3, 0.3)), 1.0 - exp(-dt * 5.0))
@@ -207,14 +208,14 @@ func _fly_by(dt: float, xf: Transform3D, _base: float) -> void:
 	if not _tower_ok or (dist > 260.0 + m.speed * 2.2 and to.dot(m.vel) > 0.0) or dist > 6000.0:
 		# A new spot a few seconds ahead, beside the path and never inside a hill
 		var side := _path.cross(Vector3.UP).normalized() * (1.0 if fmod(_time, 2.0) < 1.0 else -1.0)
-		var p: Vector3 = xf.origin + _path * maxf(60.0, m.speed * 2.6) + side * (22.0 + m.speed * 0.12) + Vector3.UP * (3.0 - m.speed * 0.05)
+		var p: Vector3 = xf.origin + _path * maxf(60.0, m.speed * 2.6) + side * (22.0 * craft.size_k + m.speed * 0.12) + Vector3.UP * (3.0 - m.speed * 0.05)
 		p.y = maxf(p.y, World.surface_at(p.x, p.z) + 2.2)
 		_tower = p
 		_tower_ok = true
 		to = xf.origin - _tower
 		dist = to.length()
 	camera.global_transform = Transform3D(_look(to.normalized(), 0.0) * Basis.from_euler(_shake(0.0008 * clampf(120.0 / dist, 0.0, 2.0))), _tower)
-	_fov = clampf(rad_to_deg(2.0 * atan(10.5 / maxf(dist, 5.0))), 6.0, 66.0)
+	_fov = clampf(rad_to_deg(2.0 * atan(craft.lens / maxf(dist, 5.0))), 6.0, 66.0)
 
 ## Slow circle over the base, for the menu background when nothing else has a camera.
 func _orbit(_dt: float, base: float) -> void:
@@ -228,7 +229,7 @@ func _crash(dt: float, xf: Transform3D, base: float) -> void:
 	_crash_time += dt
 	var t := _crash_time
 	var a := atan2(-_dir.x, -_dir.z) + 0.5 + t * 0.07
-	var r := 34.0 + 46.0 * (1.0 - exp(-t * 0.8))
+	var r := (34.0 + 46.0 * (1.0 - exp(-t * 0.8))) * maxf(craft.size_k, 1.0)
 	var p: Vector3 = xf.origin + Vector3(sin(a) * r, 9.0 + r * 0.22, cos(a) * r)
 	p.y = maxf(p.y, World.surface_at(p.x, p.z) + 4.0)
 	var dir := (xf.origin + Vector3(0, 5, 0) - p).normalized()

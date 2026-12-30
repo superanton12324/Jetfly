@@ -1,11 +1,11 @@
 extends Node3D
 ## Cannon with tracers and a marker where the rounds would land. Rounds are plain numbers, drawn with one MultiMesh.
 const MUZZLE := 1030.0
-const RATE := 45.0
 const LIFE := 3.6
 const MOST := 170
 var shots := 0
 var firing := false
+var craft := Fleet.current()       # rate and muzzles
 var aim_point := Vector3.ZERO
 var has_aim := false
 var _p := PackedVector3Array()
@@ -50,19 +50,24 @@ static func pip() -> MeshInstance3D:
 	m.visible = false
 	return m
 
-static func muzzle(s: JetState) -> Vector3:
-	return s.position + s.basis * Vector3(-0.9, 0.3, -2.5)
+## Middle of the muzzles; with an index the place of that gun.
+static func muzzle(s: JetState, i := -1) -> Vector3:
+	var g := Fleet.current().guns
+	if i >= 0: return s.position + s.basis * g[i % g.size()]
+	var mid := Vector3.ZERO
+	for v in g: mid += v / g.size()
+	return s.position + s.basis * mid
 
 ## Moves the rounds. hit.call(from, to) returns true when a round struck something; ground hits call ground.call(point).
 func step(dt: float, s: JetState, fire: bool, hit: Callable, ground: Callable) -> void:
 	firing = fire
-	_due = minf(_due + dt * RATE, 3.0) if fire else minf(_due, 0.99)
+	_due = minf(_due + dt * craft.gun_rate, 3.0) if fire else minf(_due, 0.99)
 	while fire and _due >= 1.0:
 		_due -= 1.0
 		if _p.size() < MOST:
 			shots += 1
 			var d := s.basis * Vector3(_rng.randfn(0, 0.0022), _rng.randfn(0, 0.0022), -1.0).normalized()
-			_p.append(muzzle(s)); _v.append(s.velocity + d * MUZZLE); _age.append(0.0)
+			_p.append(muzzle(s, shots)); _v.append(s.velocity + d * MUZZLE); _age.append(0.0)
 	var i := 0
 	while i < _p.size():
 		var a := _p[i]

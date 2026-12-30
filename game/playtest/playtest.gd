@@ -195,22 +195,27 @@ func text_state() -> String:
 
 # --- menu to the air ---
 
+func item(page: String, text: String) -> Control:
+	for i: Control in menu._screens[page].items:
+		if i.text == text: return i
+	return null
+
 func part_keys() -> void:
 	await on_menu()
-	var items: Array = menu._screens.main.items       # free flight, challenges, settings, controls, quit
+	var items: Array = menu._screens.main.items
 	items[0].grab_focus()
 	await tap(KEY_DOWN)
 	var down: bool = focus() == items[1]
 	await tap(KEY_UP)
 	check("arrows move the focus", down and focus() == items[0])
-	await tap(KEY_DOWN); await tap(KEY_DOWN); await tap(KEY_ENTER); await wait(0.5)
+	item("main", "Settings").grab_focus(); await tap(KEY_ENTER); await wait(0.5)
 	check("settings open", screen() == "settings")
 	await tap(KEY_ESCAPE); await wait(0.5)
-	check("Esc goes back", screen() == "main" and focus() == items[2])
+	check("Esc goes back", screen() == "main" and focus() == item("main", "Settings"))
 	await tap(KEY_DOWN); await tap(KEY_ENTER); await wait(0.5)
 	check("controls open", screen() == "controls")
 	await tap(KEY_ESCAPE); await wait(0.5)
-	for i in 3: await tap(KEY_UP)
+	item("main", "Free Roam").grab_focus()
 	await tap(KEY_ENTER); await wait(0.8)
 	check("free flight page opens", screen() == "roam")
 	if screen() != "roam": return
@@ -224,7 +229,7 @@ func part_keys() -> void:
 
 func part_mouse() -> void:
 	await on_menu()
-	await click(menu._screens.main.items[0]); await wait(0.8)
+	await click(item("main", "Free Roam")); await wait(0.8)
 	check("click opens free flight", screen() == "roam")
 	if screen() != "roam": return
 	var r: Control = menu._screens.roam
@@ -245,7 +250,7 @@ func part_pause() -> void:
 	check("Esc resumes", not get_tree().paused and p.distance_to(jet.state.position) > 20.0 and screen() == "")
 	await tap(KEY_ESCAPE); await wait(0.4); await tap(KEY_ENTER); await wait(0.5)
 	check("first button resumes", not get_tree().paused and screen() == "")
-	await tap(KEY_ESCAPE); await wait(0.4); await tap(KEY_DOWN); await tap(KEY_DOWN); await tap(KEY_ENTER); await wait(0.4)
+	await tap(KEY_ESCAPE); await wait(0.4); item("pause", "Settings").grab_focus(); await tap(KEY_ENTER); await wait(0.4)
 	check("settings from pause", screen() == "settings" and get_tree().paused)
 	await tap(KEY_ESCAPE); await wait(0.4)
 	check("back to pause", screen() == "pause" and get_tree().paused)
@@ -254,7 +259,7 @@ func part_pause() -> void:
 	key(KEY_D, true); await wait(0.5); await tap(KEY_ESCAPE); await wait(0.3); key(KEY_D, false); await wait(0.2); await tap(KEY_ESCAPE); await wait(0.8)
 	check("no stuck key after pause", absf(jet.model.stick.x) < 0.05, "stick %.2f" % jet.model.stick.x)
 	await tap(KEY_ESCAPE); await wait(0.4)
-	await click(menu._screens.pause.items[4])
+	await click(menu._screens.pause.items[-1])
 	check("main menu by mouse", await until(func(): return Game.mode == Game.Mode.MENU, 4.0) and not get_tree().paused)
 	await wait(0.8)
 	check("menu shown", screen() == "main" and not jet.visible)

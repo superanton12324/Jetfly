@@ -9,7 +9,7 @@ const CAB := 0.32                     # how much outside sound gets into the coc
 const SCALE: Array[int] = [0, 3, 5, 7, 10, 12, 15, 17, 19]   # minor pentatonic, the key of the challenge music
 const LOOPS := {                      # file: bus
 	"eng_rumble": "JetOut", "eng_roar": "JetOut", "eng_burner": "JetOut", "eng_crackle": "JetOut", "eng_whine": "JetOut",
-	"eng_intake": "JetOut", "cp_hum": "Engine", "wind_rush": "Air", "wind_aoa": "Air", "buffet": "Air", "airbrake": "Air",
+	"eng_intake": "JetOut", "prop_engine": "JetOut", "prop_wash": "JetOut", "fan_buzz": "JetOut", "cp_hum": "Engine", "wind_rush": "Air", "wind_aoa": "Air", "buffet": "Air", "airbrake": "Air",
 	"roll": "Air", "hydraulics": "Effects", "canopy_motor": "Effects", "gun": "Effects", "lock": "Effects", "fire": "World",
 	"amb_base": "World", "amb_wind": "World", "amb_waves": "World", "amb_birds": "World", "amb_crickets": "World",
 	"amb_rain": "World", "amb_fall": "World"}
@@ -468,19 +468,28 @@ func _engine(s: JetState, cam: Camera3D, view: StringName, along: bool) -> void:
 	_cam_last = cam.global_position if cam else Vector3.INF
 	var air := exp(-maxf(s.altitude, 0.0) / 14000.0)
 	# Fly-by views zoom in, so the sound comes closer as well
-	var g := on * air * (pow(17.0 / maxf(dist, 12.0), 0.82) if along else 1.1 * pow(40.0 / maxf(dist, 30.0), 0.9))
+	var g := on * air * (pow(17.0 * maxf(Fleet.current().size_k, 1.0) / maxf(dist, 12.0), 0.82) if along else 1.1 * pow(40.0 / maxf(dist, 30.0), 0.9))
 	var power := pow(clampf(rpm, 0.0, 1.0), 1.6)
 	var back := smoothstep(-0.5, 0.9, behind)
 	var front := smoothstep(0.1, -0.9, behind)
 	# Behind loud and deep, in front the whine and the intake. rpm 0 is idle.
-	const IDLE := 0.24
-	_want("eng_rumble", g * (IDLE + 0.75 * power + 0.25 * ab) * lerpf(0.35, 1.0, back), dopp * (0.72 + 0.32 * rpm))
-	_want("eng_roar", g * (IDLE * 0.8 + 0.85 * power) * lerpf(0.45, 1.0, back), dopp * (0.74 + 0.34 * rpm))
-	_want("eng_burner", g * 0.95 * ab * lerpf(0.4, 1.0, back), dopp * (0.94 + 0.08 * ab))
-	_want("eng_crackle", g * (0.85 * ab + 0.18 * smoothstep(0.85, 1.0, rpm)) * lerpf(0.15, 1.0, back), dopp)
-	var whine := (0.24 + 0.30 * rpm - 0.12 * ab) * lerpf(0.35, 1.25, front)
-	_want("eng_whine", g * whine * (0.8 if view == &"cockpit" and along else 1.0), dopp * (0.52 + 0.55 * rpm))
-	_want("eng_intake", g * (0.12 + 0.5 * power) * lerpf(0.06, 1.0, front), dopp * (0.7 + 0.35 * rpm))
+	var craft := Fleet.current()
+	g *= craft.sound_gain
+	dopp *= craft.sound_pitch
+	if craft.sound == &"prop":
+		# Blades and exhaust; the propeller turns at nearly the same speed all the time, so the power is heard more than the pitch
+		_want("prop_engine", g * (0.34 + 0.72 * power) * lerpf(0.75, 1.0, back), dopp * (0.62 + 0.40 * pow(rpm, 0.6)))
+		_want("prop_wash", g * (0.14 + 0.5 * power) * lerpf(1.0, 0.7, back), dopp * (0.7 + 0.35 * rpm))
+		_want("eng_rumble", g * 0.16 * power * back, dopp * 1.1)
+	elif craft.sound == &"fan":
+		# Big fans: a deep rush behind, and the buzz of the fan in front at high power
+		_want("eng_rumble", g * (0.20 + 0.62 * power) * lerpf(0.5, 1.0, back), dopp * (0.66 + 0.26 * rpm))
+		_want("eng_roar", g * (0.16 + 0.55 * power) * lerpf(0.4, 1.0, back), dopp * (0.66 + 0.26 * rpm))
+		_want("fan_buzz", g * (0.10 + 0.62 * smoothstep(0.35, 1.0, rpm)) * lerpf(0.45, 1.2, front), dopp * (0.60 + 0.42 * rpm))
+		_want("eng_whine", g * (0.20 + 0.10 * rpm) * lerpf(0.3, 1.1, front), dopp * (0.40 + 0.42 * rpm))
+		_want("eng_intake", g * (0.12 + 0.45 * power) * lerpf(0.1, 1.0, front), dopp * (0.6 + 0.3 * rpm))
+	else:
+		_jet_mix(g, dopp, rpm, ab, power, back, front, view == &"cockpit" and along)
 	# The air takes the high notes away with distance; so do glass and seals
 	var far := clampf(20000.0 * exp(-(dist - 17.0) / 420.0), 500.0, 20000.0)
 	var f: AudioEffectLowPassFilter = _lpf["JetOut"]
@@ -491,6 +500,16 @@ func _engine(s: JetState, cam: Camera3D, view: StringName, along: bool) -> void:
 	if s.afterburner > 0.05 and _ab <= 0.05:
 		sfx("ab_ignite", -4.0 + linear_to_db(clampf(g, 0.05, 1.0)), 1.0, 0.0, "JetOut")
 	_ab = s.afterburner
+
+func _jet_mix(g: float, dopp: float, rpm: float, ab: float, power: float, back: float, front: float, inside: bool) -> void:
+	const IDLE := 0.24
+	_want("eng_rumble", g * (IDLE + 0.75 * power + 0.25 * ab) * lerpf(0.35, 1.0, back), dopp * (0.72 + 0.32 * rpm))
+	_want("eng_roar", g * (IDLE * 0.8 + 0.85 * power) * lerpf(0.45, 1.0, back), dopp * (0.74 + 0.34 * rpm))
+	_want("eng_burner", g * 0.95 * ab * lerpf(0.4, 1.0, back), dopp * (0.94 + 0.08 * ab))
+	_want("eng_crackle", g * (0.85 * ab + 0.18 * smoothstep(0.85, 1.0, rpm)) * lerpf(0.15, 1.0, back), dopp)
+	var whine := (0.24 + 0.30 * rpm - 0.12 * ab) * lerpf(0.35, 1.25, front)
+	_want("eng_whine", g * whine * (0.8 if inside else 1.0), dopp * (0.52 + 0.55 * rpm))
+	_want("eng_intake", g * (0.12 + 0.5 * power) * lerpf(0.06, 1.0, front), dopp * (0.7 + 0.35 * rpm))
 
 func _air(s: JetState, view: StringName, along: bool, _dt: float) -> void:
 	var near := 1.0 if along else 0.0
@@ -526,7 +545,7 @@ func _parts(s: JetState, dt: float) -> void:
 
 func _cockpit(s: JetState, dt: float) -> void:
 	_want("cp_hum", 0.42 * _inside, 0.96 + 0.07 * s.engine_rpm)
-	if _inside < 0.5:
+	if _inside < 0.5 or not Fleet.current().mask:
 		return
 	_breath_at -= dt
 	if _breath_at > 0.0:
@@ -549,9 +568,9 @@ func _challenge(flying: bool, dt: float) -> void:
 		gun = _info.rule.gun
 	var fire: bool = gun != null and gun.firing and _info.phase == 2
 	if fire:
-		_want("gun", 0.9)
+		_want("gun", 0.9, Fleet.current().gun_pitch)
 	elif _rounds:
-		sfx("gun_tail", -1.5)
+		sfx("gun_tail", -1.5, Fleet.current().gun_pitch)
 	_rounds = fire
 	if gun and "hits" in _info.rule:
 		if _info.rule.hits > _hits:

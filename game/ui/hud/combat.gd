@@ -39,8 +39,8 @@ func _weapons(w: Dictionary) -> void:
 		label(Vector2(x + 12, y - 22), d[0], 15, Color(c, c.a * (1.0 if on else 0.84)))
 		label(Vector2(x + 12, y + 3), str(n), 23, c)
 		if d[1] in ["missiles", "bombs"]:
-			for i in mini(n, 8):
-				var q := Vector2(x + 48 + i * 8, y + 2)
+			for i in mini(n, 10):
+				var q := Vector2(x + 50 + i * (8 if n < 10 else 7), y + 2)
 				line(q, q + Vector2(4, -13), c, 2.6 if d[1] == "bombs" else 1.6)
 		if on:
 			line(Vector2(x, y - 38), Vector2(x, y + 10), c, 2.0)

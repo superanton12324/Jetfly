@@ -5,6 +5,7 @@ const ID := &"combat"
 const W := 640.0
 var glass: ColorRect
 var about: Label
+var craft: Label                  # which aircraft goes, and why
 var time_row: Control
 var weather_row: Control
 var start: Control
@@ -17,6 +18,7 @@ func build() -> void:
 	glass.show_behind_parent = true
 	about = add_text(S.T_BODY + 1, S.TEXT)
 	about.text = "Enemy jets come in waves, and every wave is harder. Hold a target in front of the nose until the ring closes, then fire. Drop flares when a missile is after you."
+	craft = add_text(S.T_BODY, S.ACCENT)
 	time_row = Row.slider("Time of day", Settings.get_value("time_of_day"), 0.0, 23.75, 0.25,
 		func(v: float) -> String: return "%02d:%02d" % [int(v), roundi(fmod(v, 1.0) * 60.0)])
 	time_row.changed.connect(func(v): Settings.set_value("time_of_day", v, not Shot.active))
@@ -38,19 +40,27 @@ static func is_weapon(a: Dictionary) -> bool:
 
 func open() -> void:
 	c = Catalog.find(ID)
+	var mine := Fleet.get_plane(Fleet.chosen())
+	var goes := mine if Fleet.allowed(ID, mine.id) else Fleet.get_plane(Fleet.DEFAULT)
+	craft.text = "You fly the %s, %d missiles, %d bombs." % [goes.name, goes.missiles, goes.bombs] if goes == mine else "The %s has no weapons, so you fly the %s." % [mine.name.get_slice(" ", 1), goes.name]
 	time_row.set_silent(Settings.get_value("time_of_day"))
 	weather_row.set_silent(Settings.get_value("weather"))
 	start.visible = not c.is_empty()
 	first = start if start.visible else time_row
 	if menu.stage:
 		menu.stage.show_hangar()
+		menu.stage.show_plane(goes.id)
 		menu.stage.shift = W / size.x
 	queue_redraw()
+
+func close() -> void:
+	if menu.stage: menu.stage.show_plane(Fleet.chosen())
 
 func layout(sz: Vector2) -> void:
 	put(glass, 0, 0, W, sz.y)
 	var w := W - S.MARGIN * 2
 	put(about, S.MARGIN, 118, w, 92)
+	put(craft, S.MARGIN, 214, w, 30)
 	put(time_row, S.MARGIN, sz.y - 288, w)
 	put(weather_row, S.MARGIN, sz.y - 234, w)
 	put(start, S.MARGIN, sz.y - 158, w, 72)
@@ -61,7 +71,7 @@ func _draw() -> void:
 	S.vline(self, W, 0, size.y, S.LINE_STRONG)
 	var x := float(S.MARGIN)
 	var e := W - S.MARGIN
-	var y := 226.0
+	var y := 256.0
 	S.text(self, S.display(), Vector2(x, y + 24), "Weapons", 23, S.ACCENT)
 	y += 32.0
 	for a: Dictionary in _keys:

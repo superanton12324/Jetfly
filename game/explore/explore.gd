@@ -105,7 +105,7 @@ func _paint_jet() -> void:
 			if n.is_visible_in_tree(): v = n
 	elif is_instance_valid(Game.jet): v = Game.jet.get("visual")
 	var id := Save.choice("livery")
-	if v == null or (v == _painted and id == _painted_id) or (_painted_id == &"" and id == &"livery_standard"): return
+	if not v is JetVisual or (v == _painted and id == _painted_id) or (_painted_id == &"" and id == &"livery_standard"): return
 	Rewards.paint(v, id)
 	_painted = v; _painted_id = id
 

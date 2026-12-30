@@ -154,7 +154,7 @@ func _easy_throttle(dt: float, m: RefCounted) -> void:
 	m.brake = maxf(m.brake, down)
 	_wheel = 0.0
 	# The nose lifts by itself on the runway
-	if m.on_ground and up > 0.5 and m.speed > 78.0:
+	if m.on_ground and up > 0.5 and m.speed > m.k.v_rotate:
 		m.stick.y = maxf(m.stick.y, 0.6)
 
 func _throttle(dt: float, m: RefCounted) -> void:

@@ -212,9 +212,10 @@ func _outside_frame() -> void:
 ## Throttle bar with a separate afterburner part, and lamps above it.
 func _engine(p: Vector2, w: float) -> void:
 	var x0 := p.x - w
-	var xm := x0 + w * 0.76
+	var xm: float = x0 + w * 0.76 if hud.craft.has_ab() else p.x + 3.0
 	line(Vector2(x0, p.y), Vector2(xm - 3.0, p.y), Color(S.TEXT, 0.28), 5.0)
-	line(Vector2(xm + 3.0, p.y), Vector2(p.x, p.y), Color(S.ACCENT, 0.30), 5.0)
+	if hud.craft.has_ab():
+		line(Vector2(xm + 3.0, p.y), Vector2(p.x, p.y), Color(S.ACCENT, 0.30), 5.0)
 	if st.throttle > 0.005:
 		line(Vector2(x0, p.y), Vector2(lerpf(x0, xm - 3.0, clampf(st.throttle, 0, 1)), p.y), S.TEXT, 5.0)
 	var burning := st.afterburner > 0.03
@@ -222,6 +223,7 @@ func _engine(p: Vector2, w: float) -> void:
 		line(Vector2(xm + 3.0, p.y), Vector2(lerpf(xm + 3.0, p.x, clampf(st.afterburner, 0, 1)), p.y), S.ACCENT, 5.0)
 	label(Vector2(x0, p.y - 13.0), "AFTERBURNER" if burning else "THROTTLE", 15, S.ACCENT if burning else Color(S.TEXT, 0.84))
 	label(Vector2(p.x, p.y - 13.0), _txt.thr, 18, S.TEXT, 1)
+	xm = x0 + w * 0.76
 	var y := p.y - 44.0
 	for l: Array in _lamps():
 		label(Vector2(x0, y), l[0], 15, l[1])

@@ -1,0 +1,511 @@
+{
+ "moves": [
+  {
+   "node": "FlapR",
+   "kind": "flap",
+   "axis": [
+    0.98742,
+    0.14035,
+    0.07282
+   ],
+   "angle": 36.0,
+   "side": 1
+  },
+  {
+   "node": "Slat1R",
+   "kind": "slat",
+   "axis": [
+    0.90485,
+    0.15446,
+    0.39672
+   ],
+   "angle": -20.0,
+   "side": 1
+  },
+  {
+   "node": "FlapOR",
+   "kind": "flap",
+   "axis": [
+    0.94273,
+    0.1006,
+    0.31802
+   ],
+   "angle": 36.0,
+   "side": 1
+  },
+  {
+   "node": "Slat2R",
+   "kind": "slat",
+   "axis": [
+    0.8941,
+    0.10715,
+    0.43486
+   ],
+   "angle": -20.0,
+   "side": 1
+  },
+  {
+   "node": "AilR",
+   "kind": "aileron",
+   "axis": [
+    0.94048,
+    0.09442,
+    0.32646
+   ],
+   "angle": 22.0,
+   "side": 1
+  },
+  {
+   "node": "Slat3R",
+   "kind": "slat",
+   "axis": [
+    0.89274,
+    0.11344,
+    0.43606
+   ],
+   "angle": -20.0,
+   "side": 1
+  },
+  {
+   "node": "Spoil0R",
+   "kind": "spoiler",
+   "axis": [
+    0.98507,
+    0.06562,
+    0.15913
+   ],
+   "angle": 48.0,
+   "side": 1,
+   "roll": false
+  },
+  {
+   "node": "Spoil1R",
+   "kind": "spoiler",
+   "axis": [
+    0.93062,
+    0.07862,
+    0.35745
+   ],
+   "angle": 48.0,
+   "side": 1,
+   "roll": false
+  },
+  {
+   "node": "Spoil2R",
+   "kind": "spoiler",
+   "axis": [
+    0.93062,
+    0.07816,
+    0.35754
+   ],
+   "angle": 48.0,
+   "side": 1,
+   "roll": true
+  },
+  {
+   "node": "Spoil3R",
+   "kind": "spoiler",
+   "axis": [
+    0.93063,
+    0.0777,
+    0.35761
+   ],
+   "angle": 48.0,
+   "side": 1,
+   "roll": true
+  },
+  {
+   "node": "FanR",
+   "kind": "fan",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "angle": 0.0,
+   "side": 1
+  },
+  {
+   "node": "ElevR",
+   "kind": "elevator",
+   "axis": [
+    0.95758,
+    0.08353,
+    0.27581
+   ],
+   "angle": 22.0,
+   "side": 1
+  },
+  {
+   "node": "FlapL",
+   "kind": "flap",
+   "axis": [
+    0.98742,
+    -0.14035,
+    -0.07282
+   ],
+   "angle": 36.0,
+   "side": -1
+  },
+  {
+   "node": "Slat1L",
+   "kind": "slat",
+   "axis": [
+    0.90485,
+    -0.15446,
+    -0.39672
+   ],
+   "angle": -20.0,
+   "side": -1
+  },
+  {
+   "node": "FlapOL",
+   "kind": "flap",
+   "axis": [
+    0.94273,
+    -0.1006,
+    -0.31802
+   ],
+   "angle": 36.0,
+   "side": -1
+  },
+  {
+   "node": "Slat2L",
+   "kind": "slat",
+   "axis": [
+    0.8941,
+    -0.10715,
+    -0.43486
+   ],
+   "angle": -20.0,
+   "side": -1
+  },
+  {
+   "node": "AilL",
+   "kind": "aileron",
+   "axis": [
+    0.94048,
+    -0.09442,
+    -0.32646
+   ],
+   "angle": 22.0,
+   "side": -1
+  },
+  {
+   "node": "Slat3L",
+   "kind": "slat",
+   "axis": [
+    0.89274,
+    -0.11344,
+    -0.43606
+   ],
+   "angle": -20.0,
+   "side": -1
+  },
+  {
+   "node": "Spoil0L",
+   "kind": "spoiler",
+   "axis": [
+    0.98507,
+    -0.06562,
+    -0.15913
+   ],
+   "angle": 48.0,
+   "side": -1,
+   "roll": false
+  },
+  {
+   "node": "Spoil1L",
+   "kind": "spoiler",
+   "axis": [
+    0.93062,
+    -0.07862,
+    -0.35745
+   ],
+   "angle": 48.0,
+   "side": -1,
+   "roll": false
+  },
+  {
+   "node": "Spoil2L",
+   "kind": "spoiler",
+   "axis": [
+    0.93062,
+    -0.07816,
+    -0.35754
+   ],
+   "angle": 48.0,
+   "side": -1,
+   "roll": true
+  },
+  {
+   "node": "Spoil3L",
+   "kind": "spoiler",
+   "axis": [
+    0.93063,
+    -0.0777,
+    -0.35761
+   ],
+   "angle": 48.0,
+   "side": -1,
+   "roll": true
+  },
+  {
+   "node": "FanL",
+   "kind": "fan",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "angle": 0.0,
+   "side": -1
+  },
+  {
+   "node": "ElevL",
+   "kind": "elevator",
+   "axis": [
+    0.95758,
+    -0.08353,
+    -0.27581
+   ],
+   "angle": 22.0,
+   "side": -1
+  },
+  {
+   "node": "Rud",
+   "kind": "rudder",
+   "axis": [
+    0.0,
+    0.95744,
+    0.28865
+   ],
+   "angle": 24.0
+  },
+  {
+   "node": "LegN",
+   "kind": "leg",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 96.0,
+   "wheel": 0
+  },
+  {
+   "node": "ForkN",
+   "kind": "fork",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "LegN",
+   "wheel": 0
+  },
+  {
+   "node": "WheelN",
+   "kind": "wheel",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "ForkN",
+   "radius": 0.39
+  },
+  {
+   "node": "LegR",
+   "kind": "leg",
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "angle": 84.0,
+   "wheel": 2
+  },
+  {
+   "node": "LowR",
+   "kind": "low",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "LegR",
+   "wheel": 2
+  },
+  {
+   "node": "WheelR",
+   "kind": "wheel",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "LowR",
+   "radius": 0.59
+  },
+  {
+   "node": "DoorR",
+   "kind": "shut",
+   "axis": [
+    -0.00178,
+    0.01142,
+    0.99993
+   ],
+   "angle": -80.0
+  },
+  {
+   "node": "DoorNR",
+   "kind": "door",
+   "axis": [
+    0.03531,
+    -0.03043,
+    0.99891
+   ],
+   "angle": 90.0
+  },
+  {
+   "node": "LegL",
+   "kind": "leg",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "angle": 84.0,
+   "wheel": 1
+  },
+  {
+   "node": "LowL",
+   "kind": "low",
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "LegL",
+   "wheel": 1
+  },
+  {
+   "node": "WheelL",
+   "kind": "wheel",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "angle": 0.0,
+   "parent": "LowL",
+   "radius": 0.59
+  },
+  {
+   "node": "DoorL",
+   "kind": "shut",
+   "axis": [
+    0.00178,
+    0.01142,
+    0.99993
+   ],
+   "angle": 80.0
+  },
+  {
+   "node": "DoorNL",
+   "kind": "door",
+   "axis": [
+    -0.03531,
+    -0.03043,
+    0.99891
+   ],
+   "angle": -90.0
+  }
+ ],
+ "marks": {
+  "NozzleR": [
+   5.75,
+   -2.32,
+   -1.23
+  ],
+  "TipR": [
+   18.0,
+   2.46,
+   5.958
+  ],
+  "NozzleL": [
+   -5.75,
+   -2.32,
+   -1.23
+  ],
+  "TipL": [
+   -18.0,
+   2.46,
+   5.958
+  ],
+  "Strobe": [
+   0.0,
+   2.6,
+   -2.2
+  ],
+  "Lamp": [
+   0.0,
+   -2.6,
+   -13.0
+  ],
+  "WheelNose": [
+   0.0,
+   -3.95,
+   -12.85
+  ],
+  "WheelR": [
+   3.8,
+   -3.95,
+   1.15
+  ],
+  "WheelL": [
+   -3.8,
+   -3.95,
+   1.15
+  ],
+  "Eye": [
+   -0.5,
+   0.92,
+   -14.46
+  ]
+ },
+ "box": [
+  [
+   -18.0191,
+   -3.4805,
+   -17.6
+  ],
+  [
+   18.0191,
+   7.88,
+   20.0
+  ]
+ ],
+ "eye": [
+  -0.5,
+  0.92,
+  -14.46
+ ],
+ "ground": -3.95,
+ "panel": 1,
+ "top_speed": 950,
+ "inside": [
+  "Cockpit",
+  "Screen0",
+  "Screen1",
+  "Screen2",
+  "Screen3",
+  "Screen4"
+ ]
+}

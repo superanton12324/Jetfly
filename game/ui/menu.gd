@@ -8,7 +8,7 @@ const Controls := preload("res://flight/controls.gd")
 const SCREENS := {
 	"main": "res://ui/menu/main_screen.gd", "roam": "res://ui/menu/roam_screen.gd",
 	"challenges": "res://ui/menu/challenges_screen.gd", "settings": "res://ui/menu/settings_screen.gd",
-	"controls": "res://ui/menu/controls_screen.gd", "combat": "res://ui/menu/combat_screen.gd", "pause": "res://ui/menu/pause_screen.gd",
+	"controls": "res://ui/menu/controls_screen.gd", "combat": "res://ui/menu/combat_screen.gd", "aircraft": "res://ui/menu/aircraft_screen.gd", "pause": "res://ui/menu/pause_screen.gd",
 	"result": "res://ui/menu/result_screen.gd", "logbook": "res://explore/ui/logbook_screen.gd",
 	"school": "res://school/ui/school_screen.gd", "school_card": "res://school/ui/card_screen.gd",
 }
@@ -69,7 +69,7 @@ func _on_mode(m: int) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		go("main")
 		var want: String = Shot.args.get("screen", "main")
-		if want in ["roam", "challenges", "combat", "settings", "controls", "logbook", "school"]:
+		if want in ["roam", "challenges", "combat", "aircraft", "settings", "controls", "logbook", "school"]:
 			go(want)
 	else:
 		if stage:
@@ -233,6 +233,7 @@ func _play_tests() -> void:
 			await get_tree().create_timer(1.0).timeout
 			Game.set_paused(true)
 			go("pause")
+			if Shot.args.has("then"): go(Shot.args.then)
 		"result":
 			var fail: bool = Shot.args.has("fail")
 			var r := {"success": not fail, "time": 74.31, "score": 0.0, "value": 74.31, "medal": "none" if fail else "silver", "medal_rank": 0 if fail else 2,

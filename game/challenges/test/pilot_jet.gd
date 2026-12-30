@@ -7,7 +7,7 @@ var controls_enabled := true
 var last_touchdown := {}
 
 func _init() -> void:
-	model.assist = true
+	model.assist = true; model.arcade = true      # what players get by default
 	model.touchdown.connect(func(sink: float, q: float): last_touchdown = {"vertical_speed": sink, "quality": q, "position": model.pos, "airspeed": model.speed})
 
 func reset(x: Transform3D, speed: float) -> void:

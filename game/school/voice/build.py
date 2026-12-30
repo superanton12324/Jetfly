@@ -111,12 +111,30 @@ def loudness(y):
     e = (y[:k * n].reshape(k, n) ** 2).mean(1)
     return 10 * np.log10(e[e > e.max() * 0.03].mean() + 1e-12)
 
+CALM = 11.5                       # letters a second he may speak; the user found the first version (15 to 18) far too fast
+
+def slow(y, text):
+    """Slower speech at the same pitch, and a breath between sentences."""
+    rate = float(np.clip(CALM * len(y) / SR / len(text), 0.72, 1.0))
+    if rate < 0.98:
+        y = np.frombuffer(subprocess.run([FF, "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af", f"atempo={rate:.3f}", "-f", "f32le", "-"],
+            input=y.astype(np.float32).tobytes(), capture_output=True, check=True).stdout, np.float32).copy()
+    n = SR // 50; k = len(y) // n
+    e = np.sqrt((y[:k * n].reshape(k, n) ** 2).mean(1)); still = e < e.max() * 0.03
+    out = []; at = 0; run = 0
+    for i, q in enumerate(still):
+        if q: run += 1; continue
+        if run >= 7 and at < (i - run) * n:                      # 0.14 s of quiet is the end of a sentence
+            mid = (i - run // 2) * n; out += [y[at:mid], np.zeros(int(SR * 0.22))]; at = mid
+        run = 0
+    return np.concatenate(out + [y[at:]])
+
 def radio(todo):
     from scipy.signal import butter, sosfilt
     import soundfile as sf                                       # this ffmpeg has no vorbis encoder
     band = butter(4, [330, 3300], "band", fs=SR, output="sos"); hiss = butter(2, [700, 3600], "band", fs=SR, output="sos"); bite = butter(2, [1100, 2500], "band", fs=SR, output="sos")
     for l in todo:
-        y = load(RAW + l["id"] + ".flac")
+        y = slow(load(RAW + l["id"] + ".flac"), l["t"])
         rng = np.random.default_rng(int(hashlib.md5(l["id"].encode()).hexdigest()[:8], 16))
         y = sosfilt(band, y); y = y + 0.5 * sosfilt(bite, y)
         y /= 10 ** (loudness(y) / 20)
