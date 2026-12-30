@@ -23,6 +23,9 @@ func run(world: Node) -> void:
 		var ring: Node3D = load("res://challenges/ring.gd").new()
 		store.add_child(ring)
 		ring.setup(Vector3.ZERO, Vector3.FORWARD, 30.0, false, frame)
+	# Combat school: the plywood targets and the fireworks
+	load("res://school/junk.gd").put(store, "drone")
+	store.add_child(load("res://school/fireworks.gd").new())
 	# The aircraft of the fleet share their materials, so one stands in for all
 	var plane := PlaneVisual.new()
 	plane.id = "hornbill"

@@ -1,5 +1,5 @@
 extends RefCounted
-## The eight lessons as data. school.gd runs them, goals.gd knows when a step is done.
+## The first eight lessons as data; the others are in more_lessons.gd. school.gd runs them, goals.gd knows when a step is done.
 ## at: [x, metres above ground, z], heading in degrees, speed. marks: [x, above ground, z], or {rel: [right, up, ahead]} seen from the jet when the step begins.
 ## say: lines in order. text: what the HUD asks for. keys: input actions it shows. weight: what counts for the grade, see school.gd.
 const RIVER := [[-2940, 36, -1900], [-3285, 38, -1230], [-2970, 38, -720], [-3245, 38, -240], [-3068, 34, 363], [-2812, 34, 1074], [-2988, 34, 1877], [-2568, 34, 2580], [-2774, 34, 3364], [-2700, 38, 4060], [-2560, 42, 4720]]
@@ -32,7 +32,7 @@ const LIST: Array[Dictionary] = [
 			{"kind": "faster", "v": 255.0, "say": ["l3_hello", "l3_cruise"], "text": "Speed up to 500 knots", "keys": [&"throttle_up"]},
 			{"kind": "faster", "v": 330.0, "say": ["l3_fast", "l3_boost"], "text": "Hold the afterburner", "keys": [&"afterburner"], "at": [0, 500, -600], "heading": 180.0, "speed": 255.0},
 			{"kind": "marks", "marks": [{"rel": [300, 2100, 6000]}], "say": ["l3_boost_on", "l3_climb", "*l3_view"], "text": "Keep it burning and climb", "keys": [&"afterburner", &"pitch_up"], "at": [0, 550, 1200], "heading": 180.0, "speed": 320.0},
-			{"kind": "slower", "v": 112.0, "say": ["l3_slow"], "text": "Slow down to 215 knots", "keys": [&"throttle_down"], "at": [0, 2300, 5000], "heading": 90.0, "speed": 240.0},
+			{"kind": "slower", "v": 112.0, "say": ["l3_slow", "l3_brake"], "text": "Slow down to 215 knots", "keys": [&"throttle_down", &"brake"], "at": [0, 2300, 5000], "heading": 90.0, "speed": 240.0},
 			{"kind": "slow_hold", "v": 128.0, "sec": 14.0, "say": ["l3_hold", "*l3_soup"], "text": "Stay slow and level", "keys": [&"throttle_down"], "at": [0, 2300, 5000], "heading": 90.0, "speed": 112.0},
 		], "end": ["l3_end"]},
 	{"id": &"school_4", "title": "Hedge Height", "what": "Low flying along a river", "minutes": 3,
@@ -84,15 +84,35 @@ const LIST: Array[Dictionary] = [
 		], "end": ["l8_end", "l8_paint"]},
 ]
 
+const More := preload("res://school/more_lessons.gd")
+static var _flight: Array[Dictionary] = []
+
+static func is_combat(id: StringName) -> bool: return String(id).begins_with("school_c")
+
+## The lessons of one school in the order they are flown: looking around (9) comes before the river.
+static func list(combat := false) -> Array[Dictionary]:
+	if combat: return More.COMBAT
+	if _flight.is_empty():
+		_flight.append_array(LIST); _flight.append_array(More.FLIGHT.slice(1)); _flight.insert(3, More.FLIGHT[0])
+	return _flight
+
+static func all() -> Array[Dictionary]: return list() + list(true)
+
 static func find(id: StringName) -> Dictionary:
-	for l in LIST:
+	for l in list(is_combat(id)):
 		if l.id == id: return l
 	return {}
 
+## Place in its own school, from 0.
 static func index(id: StringName) -> int:
-	for i in LIST.size():
-		if LIST[i].id == id: return i
+	var a := list(is_combat(id))
+	for i in a.size():
+		if a[i].id == id: return i
 	return -1
+
+static func after(id: StringName) -> StringName:
+	var a := list(is_combat(id)); var i := index(id) + 1
+	return a[i].id if i < a.size() else &""
 
 static func mark(m: Variant) -> Vector3:
 	var a: Array = RIVER[m] if m is int else m

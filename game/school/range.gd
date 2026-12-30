@@ -160,6 +160,7 @@ func _bomb_fell(p: Vector3) -> void:
 func hurt(u: RefCounted, damage: int) -> void:
 	if u.life <= 0: return
 	hits += 1; school.tally.hits += 1
+	if damage >= 12 and u.flat: damage = 40      # one good bomb is enough, also for the barn and the ship
 	u.life -= damage
 	if u.life > 0: return
 	if u == target: target = null; lock = 0.0; locked = false

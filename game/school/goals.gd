@@ -1,4 +1,5 @@
 extends RefCounted
+const Lessons := preload("res://school/lessons.gd")
 ## Knows when one step of a lesson is done. progress 0..1 is shown on the HUD; done ends the step.
 ## The director (school.gd) gives us marks and extras; everything else is read from JetState.
 var g: Node3D                       # school.gd
@@ -17,11 +18,20 @@ var _idle := 0.0
 var _held := 0.0
 var _v0 := 0.0
 var _far := 0.0
+var _count := 0
+var _sides := Vector2i.ZERO         # free look: left, right
 
 func begin(st: JetState) -> void:
 	kind = s.kind
 	_restart_figure(st)
 	_v0 = st.airspeed
+	if kind == "party" and g.range_: g.range_.fireworks.show_off(Lessons.mark(s.from), 18, s.sec * 0.7)
+
+## Something the pupil did with a key: a new camera, the logbook, a restart.
+func did(what: String) -> void:
+	if what != kind or done: return
+	_count += 1
+	progress = clampf(float(_count) / s.get("n", 1), 0.0, 1.0); done = _count >= s.get("n", 1)
 
 func _restart_figure(st: JetState) -> void:
 	turned = 0.0; _mid = false; _idle = 0.0
@@ -68,6 +78,41 @@ func tick(dt: float, st: JetState, last: Vector3) -> void:
 			if progress > 0.4 and not _mid: _mid = true; g.half_way(st)
 			done = d < 600.0 and st.position.distance_to(g.turnip.pos) < 900.0
 		"watch": done = g.turnip.landed or time > s.sec
+		"above": progress = clampf(st.agl / s.agl, 0.0, 1.0); done = st.agl > s.agl
+		"party": progress = time / s.sec; done = time > s.sec
+		"look_back": _hold(g.held(&"look_back"), dt)
+		"smoke": _hold(g.tricks.smoking, dt)
+		"horn": progress = float(g.tricks.horns) / s.n; done = g.tricks.horns >= s.n
+		"free_look":
+			var x: float = g.looking()
+			if x > 0.35: _sides.x = 1
+			elif x < -0.35: _sides.y = 1
+			progress = 0.5 * (_sides.x + _sides.y); done = progress >= 1.0
+		"photo":                                # a gamepad has no H
+			if g.hud.photo: _mid = true
+			progress = 0.5 if _mid else 0.0; done = _mid and not g.hud.photo or g.pad() and time > 8.0
+		"taxi": _hold(st.on_ground and absf(st.position.x) < 3.0 and st.airspeed > 3.0 and st.airspeed < 20.0, dt, 1.5)
+		"flaps":
+			if g.held(&"flaps"): _mid = true
+			var f: float = Game.jet.model.flaps
+			progress = f if _mid else 0.0; done = _mid and f > 0.9
+		"hunt": progress = float(g.range_.down) / maxi(g.range_.need, 1); done = g.range_.need > 0 and g.range_.down >= g.range_.need
+		"pick": done = g.range_.weapon == s.weapon
+		"lock": _hold(g.range_.locked, dt, 0.6)
+		"dodge": progress = float(g.range_.evaded) / s.n; done = g.range_.evaded >= s.n
+		"behind":
+			var u: RefCounted = g.range_.near
+			var ok := false
+			if u:
+				var to: Vector3 = u.pos - st.position
+				ok = to.length() < s.near and to.angle_to(u.vel) < deg_to_rad(50.0) and to.angle_to(-st.basis.z) < deg_to_rad(40.0)
+			_held = _held + dt if ok else maxf(_held - dt * 0.4, 0.0)
+			progress = _held / s.sec; done = _held >= s.sec
+
+func _hold(ok: bool, dt: float, sec := 0.0) -> void:
+	if sec == 0.0: sec = s.sec
+	_held = _held + dt if ok else maxf(_held - dt * 0.5, 0.0)
+	progress = clampf(_held / sec, 0.0, 1.0); done = _held >= sec
 
 func _marks(st: JetState, last: Vector3) -> void:
 	var m: PackedVector3Array = g.mark_pos

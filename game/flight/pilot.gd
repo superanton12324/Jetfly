@@ -23,6 +23,7 @@ var _mouse := Vector2.ZERO
 var _mouse_total := 0.0
 var _full_time := 0.0
 var _wheel := 0.0
+var _push := 0.0                  # what is left of a turn of the mouse wheel, in seconds
 
 func _ready() -> void:
 	Controls.ensure_actions()
@@ -38,7 +39,7 @@ func reset(dir: Vector3) -> void:
 	_mouse = Vector2.ZERO
 	_mouse_total = 0.0
 	_full_time = 0.0
-	_wheel = 0.0
+	_wheel = 0.0; _push = 0.0
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
@@ -144,6 +145,9 @@ func fly(dt: float, m: RefCounted) -> void:
 func _easy_throttle(dt: float, m: RefCounted) -> void:
 	var up := Input.get_action_strength("throttle_up")
 	var down := maxf(Input.get_action_strength("throttle_down"), Input.get_action_strength("brake"))
+	_push = move_toward(clampf(_push + _wheel * 8.0, -1.5, 1.5), 0.0, dt)      # one notch is 0.4 s of the key
+	if _push > 0.0: up = 1.0
+	elif _push < 0.0: down = 1.0
 	var boost := Input.is_action_pressed("afterburner")
 	var goal := 1.0 if boost else 0.5 + 0.5 * up - 0.5 * down
 	if m.on_ground and not boost:

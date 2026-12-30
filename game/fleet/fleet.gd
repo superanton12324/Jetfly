@@ -22,6 +22,7 @@ static func allowed(challenge: StringName, id: StringName) -> bool:
 	return id == DEFAULT or challenge == &"" or (challenge == &"combat" and get_plane(id).armed)
 
 static func flown() -> StringName:
+	if Game.mode == Game.Mode.CHALLENGE and Game.challenge_id == &"school_12": return &"marmalade"      # the lesson about her
 	if Game.mode == Game.Mode.CHALLENGE and not allowed(Game.challenge_id, chosen()): return DEFAULT
 	return chosen()
 

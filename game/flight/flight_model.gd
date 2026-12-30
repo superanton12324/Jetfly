@@ -605,11 +605,12 @@ func _ground_law(dt: float, w: Vector3, limit: Vector3) -> Vector3:
 			side_cmd += clampf(atan2(side.x, maxf(-side.z, 0.05)) * 2.5, -1.0, 1.0)
 	elif stick.y > 0.0:
 		want = sqrt(stick.y) * 0.21 * k.rotate_most
-	side_cmd = clampf(side_cmd, -1.0, 1.0)
+	var most := clampf(1.0 - speed / 40.0, 0.1, 1.0) if arcade else 1.0      # both keys together steer no harder than one
+	side_cmd = clampf(side_cmd, -most, most)
 	turn_active = false
 	# The nose comes down slowly after landing
 	_theta_cmd = move_toward(_theta_cmd, want, dt * (0.18 if want > _theta_cmd else 0.07))
-	steer = lerpf(steer, side_cmd * minf(0.55, 14.0 / maxf(speed * speed, 1.0) + 0.012), minf(dt * 5.0, 1.0))
+	steer = lerpf(steer, side_cmd * minf(0.55, (9.0 if arcade else 14.0) / maxf(speed * speed, 1.0) + (0.002 if arcade else 0.012)), minf(dt * 5.0, 1.0))
 	stick_out = stick_out.lerp(Vector2(side_cmd if aim_on or turn != 0.0 else stick.x, clampf(want * 5.0, 0.0, 1.0)), minf(dt * 10.0, 1.0))
 	stalling = false
 	if strut.x > 0.0:

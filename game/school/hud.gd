@@ -4,6 +4,7 @@ const S := preload("res://ui/shared/style.gd")
 const Emblem := preload("res://school/ui/emblem.gd")
 const Controls := preload("res://flight/controls.gd")
 const Save := preload("res://school/save.gd")
+const Radio := preload("res://school/radio.gd")
 const TEXT_SIZE := 24
 const WIDE := 760.0
 
@@ -12,6 +13,7 @@ var photo := false
 var _face := Control.new()
 var _t := 0.0
 var _say := ""
+var _mute := false                # this line has no recording: always shown
 var _say_a := 0.0
 var _talk := 0.0
 var _key_a := 0.0
@@ -35,7 +37,7 @@ func _process(dt: float) -> void:
 	var real := dt / maxf(Engine.time_scale, 0.01)
 	_t += real
 	var n: Dictionary = g.radio.now
-	if not n.is_empty(): _say = n.text
+	if not n.is_empty(): _say = n.text; _mute = not ResourceLoader.exists(Radio.file(n.id))
 	_say_a = move_toward(_say_a, 0.0 if n.is_empty() else 1.0, real * 6.0)
 	_talk = move_toward(_talk, 0.0 if n.is_empty() else 1.0, real * 8.0)
 	_key_a = move_toward(_key_a, 1.0 if g.phase == g.FLY else 0.0, real * 3.0)
@@ -60,7 +62,9 @@ func keys() -> Array:
 	var mouse: bool = Settings.get_value("mouse_flight") and Settings.get_value("assist")
 	for a: StringName in s.get("keys", []):
 		var t := key_text(a, g.pad())
-		if g.pad() and a == &"flare": t = "D-pad up"
+		if g.pad() and a == &"H": continue
+		if g.pad() and a == &"flare": t = "RB" if g.range_ else "D-pad up"
+		if g.pad() and a == &"weapon_next" and g.range_: t = "LB"
 		if a == &"fire" and not g.pad(): t = "Left mouse button" if mouse else t
 		if s.get("auto_gear", false) and Settings.get_value("assist"): t = "Automatic"
 		out.append(t)
@@ -74,9 +78,9 @@ func _box(r: Rect2, a: float) -> void:
 func _paint() -> void:
 	var sz := _face.size; var c := roundf(sz.x * 0.5)
 	if g.blink > 0.0: _face.draw_rect(Rect2(Vector2.ZERO, sz), Color(S.INK, minf(g.blink * 1.4, 1.0)))
-	var y := sz.y - 46.0
+	var y := sz.y - (110.0 if g.range_ else 46.0)         # the weapons stand below it
 	if _key_a > 0.0 and g.phase == g.FLY: y = _task(c, y, _key_a)
-	if _say_a > 0.0 and Save.option("subtitles"): _radio(c, y - 14.0, _say_a)
+	if _say_a > 0.0 and (Save.option("subtitles") or _mute): _radio(c, y - 14.0, _say_a)
 	if g.goal.s.get("low", false) and g.phase == g.FLY: _height(Vector2(c + 330.0, sz.y * 0.40))
 	_skip(Vector2(minf(56.0, sz.x * 0.04), 150.0), sz)
 

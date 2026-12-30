@@ -29,8 +29,7 @@ func build() -> void:
 func open() -> void:
 	r = menu.result.r
 	c = Lessons.find(menu.result.id)
-	var i := Lessons.index(menu.result.id)
-	_next_id = Lessons.LIST[i + 1].id if i + 1 < Lessons.LIST.size() else &""
+	_next_id = Lessons.after(menu.result.id)
 	next.visible = _next_id != &""
 	first = next if next.visible and int(r.rank) > 0 else again
 	medal.reveal(int(r.rank))

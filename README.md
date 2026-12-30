@@ -1,10 +1,12 @@
 # Jetfly
 
-A jet game for the Mac: take off from an air base and fly over alps, fjords, a red canyon, a desert, lagoons and towns.
+A jet game for the Mac: take off from an air base and fly over alps, fjords, a red canyon, a desert, lagoons, towns and Brasswick, a big city with its own airport.
 
 ![The menu](game/ui/icon/menu.jpg)
 
-- **Flight School**: eight lessons with Alvar "Gasket" Krogh, a retired crop duster at war with a goose.
+- **Flight School**: twelve lessons with Alvar "Gasket" Krogh, a retired crop duster at war with a goose.
+- **Combat School**: seven lessons with gun, missiles, bombs and flares, against plywood beetles.
+- **Aircraft**: five to fly, the largest an airliner.
 - **Free Roam**: secret places, stunts, events, a story in letters, new paint and coloured smoke. The logbook keeps score.
 - **Challenges**: 16 courses with medals. **Combat**: five waves of enemies.
 

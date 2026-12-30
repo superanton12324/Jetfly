@@ -117,7 +117,7 @@ func _landing(d: float) -> void:
 	var right := dir.cross(Vector3.UP)
 	var side := (st.position - touch).dot(right)
 	var on := st.gear > 0.5 and not st.on_ground and not st.crashed and along > 0.0 and along < 12000.0 \
-			and absf(side) < along * 0.5 + 500.0 and st.velocity.dot(dir) > 30.0 and (Game.mode == Game.Mode.FREE_ROAM or Game.challenge_id in [&"school_6", &"school_8"])
+			and absf(side) < along * 0.5 + 500.0 and st.velocity.dot(dir) > 30.0 and (Game.mode == Game.Mode.FREE_ROAM or Game.challenge_id in [&"school_6", &"school_8", &"school_11", &"school_12", &"school_c7"])
 	_land_alpha = move_toward(_land_alpha, 1.0 if on else 0.0, d * 2.0)
 	if _land_alpha <= 0.0:
 		landing = {}

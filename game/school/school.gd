@@ -1,5 +1,5 @@
 extends Node3D
-## Flight school. Runs the lessons of lessons.gd in the challenge mode under the ids school_1 .. school_8.
+## Flight school. Runs the lessons of lessons.gd in the challenge mode under the ids school_1 .. school_12, and the combat school, school_c1 .. school_c7.
 ## Writes title, objective and next point onto the resting challenges node, so the HUD arrow and map work as in any challenge.
 signal lesson_done(id: StringName, card: Dictionary)
 signal step_done(index: int, how: String)            # how: done, skip, given
@@ -11,6 +11,8 @@ const Radio := preload("res://school/radio.gd")
 const Hud := preload("res://school/hud.gd")
 const Turnip := preload("res://school/turnip.gd")
 const Shooting := preload("res://school/shooting.gd")
+const Arms := preload("res://school/range.gd")
+const Tricks := preload("res://school/tricks.gd")
 const Props := preload("res://school/props.gd")
 const Save := preload("res://school/save.gd")
 const Widget := preload("res://ui/menu/widget.gd")
@@ -29,6 +31,13 @@ var radio := Radio.new()
 var turnip := Turnip.new()
 var shooting := Shooting.new()
 var hud := Hud.new()
+var tricks := Tricks.new()
+var range_: RefCounted            # weapons and targets, only in combat lessons
+var pressed := {}                 # tests hold keys here
+var look_test := 0.0
+var _sky := {}                    # the player's own time and weather while a lesson has another
+var _rig: Node
+var _show := 0.0
 var mark_pos := PackedVector3Array()
 var tally := {}
 var card := {}                    # the last result, for the card page
@@ -51,9 +60,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = 110
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	goal.g = self; coach.g = self; shooting.g = self; hud.g = self
+	goal.g = self; coach.g = self; shooting.g = self; hud.g = self; tricks.g = self
 	turnip.process_mode = Node.PROCESS_MODE_PAUSABLE
-	for n: Node in [radio, turnip, shooting, hud]: add_child(n)
+	for n: Node in [radio, turnip, shooting, hud, tricks]: add_child(n)
 	Game.mode_changed.connect(_on_mode)
 	Game.pause_changed.connect(_on_pause)
 
@@ -82,18 +91,21 @@ func _on_mode(_m: int) -> void:
 func _leave() -> void:
 	phase = OFF; lesson = {}
 	radio.hush(); radio.pause(false)
-	_clear_step()
+	_clear_step(); _disarm(); _own_sky(); tricks.reset()
 	turnip.park()
 	if save_results: Save.flush()
 
 func begin(id: StringName) -> void:
 	if Game.mode != Game.Mode.CHALLENGE or Game.challenge_id != id: return
 	radio.hush(); radio.pause(false)
-	turnip.park()
+	turnip.park(); tricks.reset(); _own_sky()
 	lesson = Lessons.find(id); index = 0; fails = 0; card = {}; _notes = {}
-	tally = {"grass": 0.0, "line_sum": 0.0, "line_t": 0.0, "low_t": 0.0, "low_ok": 0.0, "slow_bad": 0.0, "lead_bad": 0.0, "shots": 0, "corks": 0, "crashes": 0, "skips": 0, "given": 0, "time": 0.0, "brisk": 0.0}
+	tally = {"grass": 0.0, "line_sum": 0.0, "line_t": 0.0, "low_t": 0.0, "low_ok": 0.0, "slow_bad": 0.0, "lead_bad": 0.0, "shots": 0, "hits": 0, "missiles": 0, "bombs": 0, "kills": 0, "corks": 0, "crashes": 0, "skips": 0, "given": 0, "time": 0.0, "brisk": 0.0}
 	if save_results: Save.set_started()
 	phase = FLY
+	if lesson.has("arms") or Lessons.is_combat(id): _arm()
+	else: _disarm()
+	if lesson.has("sky"): _set_sky(lesson.sky)
 	var tries := int(Save.lesson(id).get("tries", 0))
 	if tries > 0: radio.say("rusty")
 	_step(true)
@@ -105,8 +117,43 @@ func _track() -> void:
 	if a: a._track = "roam"
 
 func _again() -> void:
-	if phase == DOWN or phase == FLY: _retry(phase == DOWN)
+	if range_ and info().rule != range_: _arm()              # a restart clears the stage
+	if phase == FLY and goal.kind == "again":
+		_place(); goal.did("again")
+	elif phase == DOWN or phase == FLY: _retry(phase == DOWN)
 	_track()
+
+## The weapons live on the challenges node, so that the HUD and the sound find them as in Combat.
+func _arm() -> void:
+	_disarm()
+	var c := info()
+	if c == null: return
+	if c.stage: c.stage.queue_free()
+	c.stage = Node3D.new(); c.stage.name = "Stage"; c.add_child(c.stage)
+	range_ = Arms.new()
+	range_.g = c; range_.c = {"speed": 200}; range_.school = self
+	range_.prepare()
+	c.rule = range_
+
+func _disarm() -> void:
+	var c := info()
+	if range_ and c and c.rule == range_:
+		c.rule = null; c.message = ""
+		if c.stage: c.stage.queue_free()
+		c.stage = null
+	range_ = null
+
+func _set_sky(sky: Dictionary) -> void:
+	for k: String in sky:
+		if not _sky.has(k): _sky[k] = Settings.get_value(k)
+		Settings.set_value(k, sky[k], false)
+
+func _own_sky() -> void:
+	for k: String in _sky: Settings.set_value(k, _sky[k], false)
+	_sky.clear()
+
+func held(action: StringName) -> bool: return pressed.has(action) or not manual and Input.is_action_pressed(action)
+func looking() -> float: return look_test if manual else float(Game.jet.pilot.look.x)
 
 # --- steps
 
@@ -117,6 +164,7 @@ func _step(place: bool) -> void:
 	var s := step()
 	fails = 0; help = 0.0
 	if place: _place()
+	if s.has("sky"): _set_sky(s.sky)
 	_begin_goal()
 	var tag := "step%d" % index
 	var words: Array = s.get("say_manual", s.say) if s.has("say_manual") and not Settings.get_value("assist") else s.say
@@ -131,6 +179,11 @@ func _begin_goal() -> void:
 	goal.begin(st)
 	coach.new_step()
 	_make_marks(st)
+	tricks.allowed = goal.kind in ["smoke", "horn"]
+	if range_: range_.begin_step(goal.s, lesson, st)
+	if goal.kind == "views" and "camera_rig" in Game.jet and Game.jet.camera_rig and _rig != Game.jet.camera_rig:
+		_rig = Game.jet.camera_rig
+		_rig.mode_changed.connect(func(_m: StringName) -> void: goal.did("views"))
 	if goal.kind == "shoot" or goal.kind == "flares": shooting.begin(goal.kind, goal.s.n, st)
 	if goal.kind == "join":
 		var p := Vector3(4300, 0, 10300); p.y = World.surface_at(p.x, p.z) + 430.0
@@ -177,6 +230,7 @@ func _clear_step() -> void:
 	for b in _marks: if is_instance_valid(b): b.queue_free()
 	_marks.clear(); mark_pos.clear()
 	shooting.end()
+	if range_: range_.clear_step()
 	var c := info()
 	if c and phase == OFF or c and lesson.is_empty(): c.active = false; c.has_next = false; c.title = ""; c.objective = ""; c.show_time = true; c.has_aim = false; c.total = 0; c.progress = 0
 
@@ -209,11 +263,11 @@ func _crashed(st: JetState) -> void:
 	phase = DOWN; _wait = 2.6; tally.crashes += 1
 	radio.drop("step%d" % index)
 	var why: String = Game.jet.model.crash_reason
-	radio.say({"ground": "crash_ground", "water": "crash_water", "tree": "crash_tree", "building": "crash_building", "hard": "crash_hard", "hull": "crash_hard"}.get(why, "crash_ground"), 3)
+	radio.say({"ground": "crash_ground", "water": "crash_water", "tree": "crash_tree", "building": "crash_building", "hard": "crash_hard", "hull": "crash_hard", "missile": "crash_hard"}.get(why, "crash_ground"), 3)
 	if st == null: return
 
 func skip() -> void:
-	if phase == OVER: _wait = 0.0; radio.hush(); return
+	if phase == OVER: _wait = 0.0; _show = 0.0; radio.hush(); return
 	if phase != FLY and phase != DOWN: return
 	tally.skips += 1; skip_hold = 0.0
 	phase = FLY
@@ -222,6 +276,14 @@ func skip() -> void:
 	_finish_step("skip")
 
 # --- called by goals, coach and the range
+
+func remark(group: String, cool: float, prio := 1) -> void: radio.say(group, prio, cool)
+func foe_down(_u: RefCounted, _down: int, _need: int) -> void: tally.kills += 1
+func dodged(n: int, of: int) -> void: if n < of: radio.say("praise", 1, 12.0)
+func launched(_n: int) -> void: remark("c_incoming", 0.0, 3)
+func corked() -> void:
+	tally.corks += 1
+	radio.say("l7_cork", 1, 6.0)
 
 func tell(what: String, prio := 2) -> void: radio.say(what, prio, 0.0, "step%d" % index if prio == 2 else "")
 func note(key: String, v: float) -> void:
@@ -242,9 +304,9 @@ func half_way(_st: JetState) -> void:
 	turnip.bring_geese()
 	for w: String in goal.s.half: tell(w)
 
-func sound(n: String, db := 0.0, pitch := 1.0) -> void:
+func sound(n: String, db := 0.0, pitch := 1.0, delay := 0.0) -> void:
 	var a: Node = get_parent().nodes.get("audio") if "nodes" in get_parent() else null
-	if a: a.sfx(n, db, pitch)
+	if a: a.sfx(n, db, pitch, delay)
 
 ## A turnip bursts: a puff of its own paint, and a sound.
 func pop(at: Vector3, size: float) -> void:
@@ -261,6 +323,8 @@ func _physics_process(dt: float) -> void:
 func tick(dt: float) -> void:
 	var st: JetState = Game.jet.state
 	if turnip.mode != Turnip.PARKED: turnip.tick(dt, st)
+	tricks.tick(dt, st)
+	if range_ and (phase == FLY and not st.crashed or phase == OVER): range_.step_all(dt, st)
 	if phase == FLY:
 		tally.time += dt
 		if st.crashed: _crashed(st)
@@ -280,6 +344,7 @@ func tick(dt: float) -> void:
 
 ## Too far from everything this step is about.
 func _strayed(st: JetState) -> bool:
+	if range_ and goal.kind == "hunt" and range_.near and range_.near.flat: return st.position.distance_to(range_.near.pos) > 8000.0
 	if mark_pos.is_empty(): return false
 	return st.position.distance_to(mark_pos[mini(goal.next, mark_pos.size() - 1)]) > 9500.0
 
@@ -294,8 +359,9 @@ func _missed() -> void:
 	radio.say("l6_missed", 3); _retry(true)
 
 func _praise() -> void:
-	var mark: String = {"slow_hold": "held", "shoot": "shot", "flares": "fooled", "lead": "led"}.get(goal.kind, "")
+	var mark: String = {"slow_hold": "held", "shoot": "shot", "flares": "fooled", "lead": "led", "dodge": "fooled"}.get(goal.kind, "")
 	if mark != "": note(mark, 1.0)
+	if goal.kind == "hunt" and range_.units.any(func(u: RefCounted) -> bool: return u.shoots): note("fooled", 1.0)
 	match goal.kind:
 		"touch":
 			var t: Dictionary = Game.jet.last_touchdown
@@ -317,8 +383,12 @@ func _inform(st: JetState) -> void:
 	c.active = true; c.title = lesson.title; c.show_time = false
 	c.objective = lesson.title if phase == OVER else goal.s.text
 	c.has_next = false; c.has_aim = false; c.total = 0; c.progress = 0; c.score = 0
-	c.gunner = shooting if goal.kind == "shoot" else null      # so that the gun can be heard
+	c.gunner = shooting if goal.kind == "shoot" else range_ if range_ else null      # so that the gun can be heard
 	if phase == OVER: return
+	if range_:
+		if range_.near: c.next_point = range_.near.pos; c.has_next = true
+		c.aim_point = range_.aim_at; c.has_aim = range_.aim_ok
+		c.total = range_.need; c.progress = range_.down
 	match goal.kind:
 		"marks", "lead", "under":
 			if goal.next < mark_pos.size(): c.next_point = mark_pos[goal.next]; c.has_next = true
@@ -334,7 +404,10 @@ func _process(dt: float) -> void:
 	if manual: return
 	var real := minf(dt / maxf(Engine.time_scale, 0.01), 0.1)
 	if not get_tree().paused or phase == CARD: clock(real)
-	if running() and not get_tree().paused: shooting.draw(get_viewport().get_camera_3d(), Game.jet.state)
+	if goal.kind == "logbook" and phase == FLY and menu() and menu().stack.has("logbook"): goal.did("logbook")
+	if running() and not get_tree().paused:
+		shooting.draw(get_viewport().get_camera_3d(), Game.jet.state)
+		if range_: range_.frame(dt)
 
 ## Real seconds: the radio, the wait after a crash, holding the skip key. They do not slow down with the crash.
 func clock(dt: float) -> void:
@@ -347,9 +420,9 @@ func clock(dt: float) -> void:
 		if Input.is_physical_key_pressed(KEY_T) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_STICK): skip_hold += dt
 		else: skip_hold = 0.0
 		if skip_hold > SKIP_HOLD: skip_hold = -1e6; skip()
-	_wait -= dt
+	_wait -= dt; _show -= dt
 	if phase == DOWN and _wait <= 0.0: _retry(true)
-	elif phase == OVER and (_wait <= 0.0 or not radio.busy()): _show_card()
+	elif phase == OVER and (_wait <= 0.0 or not radio.busy() and _show <= 0.0): _show_card()
 
 func _input(e: InputEvent) -> void:
 	if not running(): return
@@ -360,8 +433,9 @@ func _input(e: InputEvent) -> void:
 
 func _over() -> void:
 	index = lesson.steps.size() - 1
-	_clear_step()
-	phase = OVER; _wait = 26.0
+	if range_: range_.alive = false; range_.aim_ok = false; range_.gun.firing = false      # what burns and sinks goes on
+	else: _clear_step()
+	phase = OVER; _wait = 26.0; _show = lesson.get("show", 0.0); tricks.allowed = false
 	card = grade()
 	radio.drop("story")
 	for w: String in lesson.end: radio.say(w, 2)
@@ -385,7 +459,7 @@ static func _mean(a: Array) -> float: return 0.0 if a.is_empty() else a.reduce(f
 
 const WORDS := {"line": "Down the middle", "brisk": "No dawdling", "centre": "Through the middle of the turnips", "steady": "Level turns", "climb": "Quick climb", "slow": "Soup on the wing",
 	"low": "Below the line", "roll": "Tidy rolls", "loop": "Round loops", "soft": "Soft landing", "middle": "Middle of the runway", "rounds": "Short squirts", "corks": "No corks", "calm": "Kind to an old lady",
-	"nerves": "Still in one piece", "own": "All by yourself"}
+	"aim": "Rounds that hit", "quick": "No dawdling", "rockets": "One rocket each", "bombs": "Bombs in the ring", "curious": "Tried everything", "nerves": "Still in one piece", "own": "All by yourself"}
 
 ## 0..1 for one thing that counts.
 func measure(key: String) -> float:
@@ -399,6 +473,11 @@ func measure(key: String) -> float:
 		"rounds": return 0.0 if not _notes.has("shot") else clampf(1.0 - (float(tally.shots) - 150.0) / 550.0, 0.0, 1.0)
 		"corks": return 0.0 if not _notes.has("fooled") else clampf(1.0 - tally.corks / 3.0, 0.0, 1.0)
 		"calm": return 0.0 if not _notes.has("led") else clampf(1.0 - tally.lead_bad / 25.0, 0.0, 1.0)
+		"aim": return clampf(float(tally.hits) / maxf(tally.shots, 1.0) / 0.15, 0.0, 1.0)
+		"quick": return clampf(1.0 - (tally.time - lesson.par) / lesson.par, 0.0, 1.0)
+		"rockets": return 0.0 if tally.missiles == 0 else clampf(1.0 - (tally.missiles - tally.kills) / 4.0, 0.0, 1.0)
+		"bombs": return _mean(_notes.get("bomb", []))
+		"curious": return clampf(1.0 - float(tally.skips + tally.given) / lesson.steps.size(), 0.0, 1.0)
 		"nerves": return clampf(1.0 - tally.crashes * 0.3, 0.0, 1.0)
 		"own": return clampf(1.0 - (tally.skips + tally.given) * 0.5, 0.0, 1.0)
 	return _mean(_notes.get(key, []))
