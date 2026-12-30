@@ -27,7 +27,7 @@ func _ready() -> void:
 	_label("JETFLY", S.T_TITLE, -190.0, S.TEXT, S.display())
 	_what = _label("", S.T_BODY, 30.0, S.MUTED, S.body())
 	if first:
-		_label("The first start prepares the graphics for your Mac. This can take a few minutes, but only once.", S.T_BODY, 74.0, S.ACCENT, S.body())
+		_label("The first start prepares the graphics for your Mac. This can take 5 to 10 minutes, but only once.", S.T_BODY, 74.0, S.ACCENT, S.body())
 	for k in 2:
 		var r := ColorRect.new()
 		r.color = S.LINE if k == 0 else S.ACCENT

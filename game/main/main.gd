@@ -22,6 +22,7 @@ func _ready() -> void:
 	if not Shot.active or a.has("loading"):
 		loading = preload("res://main/loading.gd").new()
 		add_child(loading)
+		_close_fast = true
 		var paths := {}
 		for set_: Dictionary in [WORLD_MODULES, PLAY_MODULES]:
 			for k: String in set_:
@@ -51,7 +52,17 @@ func _ready() -> void:
 	else:
 		Game.to_menu()
 	if loading:
+		var warmup: Node3D = preload("res://main/warmup.gd").new()
+		add_child(warmup)
+		await warmup.run(self)
 		loading.finish()
+
+var _close_fast := false
+## During the first few sessions the Mac keeps compiling graphics in the background, and Godot waits for all of it before it closes:
+## the window stood frozen for minutes (measured 30 Dec 2026). Everything is saved at once in play, so end right away.
+func _exit_tree() -> void:
+	if _close_fast:
+		OS.kill(OS.get_process_id())
 
 func _apply_settings() -> void:
 	var vp := get_viewport()
