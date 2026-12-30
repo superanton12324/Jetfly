@@ -50,7 +50,7 @@ func _textures(kind: String, n: int, size: int) -> void:
 	var one := func(k: int) -> void:
 		var im := Image.create_from_data(size, size, true, Image.FORMAT_RGBA8, FileAccess.get_file_as_bytes("%s/%s_%02d.bin" % [dir, kind, k]))
 		im.set_pixel(0, 0, Color(0.5, 0.6, 0.45, 0.5))   # grey pictures would get a coarser format
-		var e := im.compress(Image.COMPRESS_ASTC)
+		var e := im.compress(Image.COMPRESS_BPTC, Image.COMPRESS_SOURCE_GENERIC)   # ASTC is not read by PC graphics cards
 		if e != OK: printerr("compress ", e)
 		out.layers[k] = im
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(one, n, 6))

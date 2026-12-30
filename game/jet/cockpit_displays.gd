@@ -20,7 +20,7 @@ var _map := ColorRect.new()
 var _map_mat := ShaderMaterial.new()
 var _hud_mat := ShaderMaterial.new()
 var _screen_mat := StandardMaterial3D.new()
-var _font := SystemFont.new()
+var _font: Font
 var _active := false
 var _hud_on := true
 var _tick := 0
@@ -30,7 +30,7 @@ var _fuel := 1.0
 
 ## Called once by JetVisual with the two meshes that show the pictures.
 func setup(screens: MeshInstance3D, glass: MeshInstance3D) -> void:
-	_font.font_names = PackedStringArray(["DIN Alternate", "Helvetica Neue", "Arial"])
+	_font = preload("res://ui/shared/style.gd").face("digits", ["DIN Alternate", "Helvetica Neue", "Arial"], 400)
 	for v: SubViewport in [_panel, _hud]:
 		v.disable_3d = true
 		v.render_target_update_mode = SubViewport.UPDATE_ONCE

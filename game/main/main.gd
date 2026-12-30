@@ -43,6 +43,11 @@ func _ready() -> void:
 				add_child(n)
 	if not nodes.has("sky"):
 		_standin_light()
+	if not Shot.active:
+		var rest := preload("res://main/unseen.gd").new()
+		for k: String in WORLD_MODULES:
+			if nodes.has(k): rest.world.append(nodes[k])
+		if not rest.world.is_empty(): add_child(rest)
 	Settings.changed.connect(func(_k, _v): _apply_settings())
 	_apply_settings()
 	var m: String = a.get("mode", "free" if Shot.active else "menu")
@@ -62,6 +67,7 @@ var _close_fast := false
 ## During the first few sessions the Mac keeps compiling graphics in the background, and Godot waits for all of it before it closes:
 ## the window stood frozen for minutes (measured 30 Dec 2026). Everything is saved at once in play, so end right away.
 func _exit_tree() -> void:
+	Updater.on_quit()
 	if _close_fast:
 		OS.kill(OS.get_process_id())
 

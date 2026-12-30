@@ -215,6 +215,11 @@ func part_keys() -> void:
 	await tap(KEY_DOWN); await tap(KEY_ENTER); await wait(0.5)
 	check("controls open", screen() == "controls")
 	await tap(KEY_ESCAPE); await wait(0.5)
+	await tap(KEY_DOWN); await tap(KEY_ENTER); await wait(0.5)
+	var page: Control = menu._screens.get("credits")
+	key(KEY_DOWN, true); await wait(1.0); key(KEY_DOWN, false)
+	check("credits open and scroll", screen() == "credits" and page and page.scroll.scroll_vertical > 200)
+	await tap(KEY_ESCAPE); await wait(0.5)
 	item("main", "Free Roam").grab_focus()
 	await tap(KEY_ENTER); await wait(0.8)
 	check("free flight page opens", screen() == "roam")
@@ -224,7 +229,8 @@ func part_keys() -> void:
 	await tap(KEY_ENTER)
 	check("free flight starts", await until(func(): return Game.mode == Game.Mode.FREE_ROAM, 4.0))
 	await wait(1.0)
-	check("parked on the runway", jet.state.on_ground and jet.state.airspeed < 1.0 and screen() == "", text_state())
+	# The page remembers the player's last place, which may be in the air
+	check("parked on the runway", Game.spawn != &"runway" or jet.state.on_ground and jet.state.airspeed < 1.0 and screen() == "", text_state())
 	await shot("runway")
 
 func part_mouse() -> void:

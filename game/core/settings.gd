@@ -5,7 +5,7 @@ signal changed(key: String, value: Variant)
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"quality": 2,            # 0 low, 1 medium, 2 high, 3 ultra
-	"render_scale": 0.67,    # MetalFX upscales the rest
+	"render_scale": 0.67,    # MetalFX or FSR 2 upscales the rest
 	"fullscreen": true,
 	"vsync": true,
 	"raytracing": 2,         # 0 off, 1 medium, 2 high
@@ -16,6 +16,7 @@ const DEFAULTS := {
 	"invert_pitch": false, "mouse_flight": true, "assist": true, "sensitivity": 1.0,
 	"units": 0,              # 0 = knots/feet, 1 = km/h and metres
 	"fov": 70.0,
+	"auto_update": true,     # see updater.gd
 	"aircraft": "light",     # see fleet/fleet.gd
 }
 var _v := DEFAULTS.duplicate()

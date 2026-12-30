@@ -3,6 +3,7 @@
 !/.gitignore
 !/README.md
 !/game/
+!/media/
 .DS_Store
 __pycache__/
 /game/.godot/

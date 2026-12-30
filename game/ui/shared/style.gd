@@ -48,15 +48,28 @@ static func bold() -> Font:
 static func digits() -> Font:
 	return _font("digits", ["DIN Alternate", "Avenir Next", "Helvetica Neue", "Arial"], 700, 0)
 
-static func _font(key: String, names: Array, weight: int, spacing: int) -> Font:
-	if not _fonts.has(key):
+## The Mac brings the faces above. Elsewhere Noto Sans comes with the game, in about the same width. --noto shows it on a Mac.
+const WIDE := {"display": 62.5, "body": 75.0, "bold": 75.0, "digits": 87.5}
+static func face(key: String, names: Array, weight: int) -> Font:
+	if OS.get_name() == "macOS" and not Shot.args.has("noto"):
 		var f := SystemFont.new()
 		f.font_names = PackedStringArray(names)
 		f.font_weight = weight
-		f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-		f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
-		var v := FontVariation.new()
-		v.base_font = f
+		return f
+	var v := FontVariation.new()
+	v.base_font = load("res://ui/shared/fonts/NotoSans.ttf").duplicate()
+	var ts := TextServerManager.get_primary_interface()
+	v.variation_opentype = {ts.name_to_tag("wght"): weight, ts.name_to_tag("wdth"): WIDE[key]}
+	return v
+
+static func _font(key: String, names: Array, weight: int, spacing: int) -> Font:
+	if not _fonts.has(key):
+		var f := face(key, names, weight)
+		var raw: Font = f.base_font if f is FontVariation else f
+		raw.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+		raw.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+		var v: FontVariation = f if f is FontVariation else FontVariation.new()
+		if v != f: v.base_font = f
 		v.spacing_glyph = spacing
 		if key == "digits":
 			v.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("tnum"): 1}

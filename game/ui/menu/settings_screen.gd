@@ -5,11 +5,11 @@ const PAGES := [
 	["Picture", ["quality", "render_scale", "raytracing", "fullscreen", "vsync"]],
 	["Effects", ["motion_blur", "bloom", "lens_flare", "camera_shake", "fov"]],
 	["Sound", ["vol_master", "vol_engine", "vol_effects", "vol_music", "vol_ui"]],
-	["Flying", ["mouse_flight", "sensitivity", "invert_pitch", "assist", "units"]],
+	["Flying", ["mouse_flight", "sensitivity", "invert_pitch", "assist", "units", "auto_update"]],
 ]
 const NOTES := {
 	"quality": "Number of rays, trees and details. Turn it down if the picture stutters.",
-	"render_scale": "How much of the screen is drawn in full. MetalFX works out the rest.",
+	"render_scale": "How much of the screen is drawn in full. The graphics card works out the rest.",
 	"raytracing": "Rays for reflections, shadows and light between surfaces.",
 	"fullscreen": "The game fills the whole screen.",
 	"vsync": "Follows the rhythm of the screen, so the picture never tears.",
@@ -27,6 +27,7 @@ const NOTES := {
 	"sensitivity": "How fast the aim follows the mouse.",
 	"invert_pitch": "Swaps up and down.",
 	"assist": "The computer keeps the jet steady and stops you from stalling.",
+	"auto_update": "Fetches new versions from GitHub in the background and puts them in when you close the game.",
 	"units": "Used for speed and height in flight.",
 }
 const OFF_ON := ["Off", "On"]
@@ -61,6 +62,7 @@ func build() -> void:
 	_row("vol_effects", Row.slider("Effects", 0.0, 0.0, 1.0, 0.05, pct))
 	_row("vol_music", Row.slider("Music", 0.0, 0.0, 1.0, 0.05, pct))
 	_row("vol_ui", Row.slider("Menu sounds", 0.0, 0.0, 1.0, 0.05, pct))
+	_row("auto_update", Row.choice("Update by itself", false, OFF_ON, [false, true]))
 	_row("mouse_flight", Row.choice("Fly with the mouse", false, OFF_ON, [false, true]))
 	_row("sensitivity", Row.slider("Mouse sensitivity", 1.0, 0.2, 3.0, 0.1, func(v: float) -> String: return ("%.1f" % v)))
 	_row("invert_pitch", Row.choice("Invert pitch", false, OFF_ON, [false, true]))

@@ -32,7 +32,6 @@ func build(foam: Texture2D) -> void:
 				_cells[c].append([i, a, k])
 				a = k; c = n
 	_keys = _cells.keys()
-	if not _keys.is_empty(): _task = WorkerThreadPool.add_group_task(_build_cell, _keys.size(), 3, false, "streams")
 	var d := preload("res://water/drains.gd").new()
 	add_child(d)
 	d.build(land, foam)
@@ -44,7 +43,13 @@ func _exit_tree() -> void:
 
 static func _cell(p: Array) -> Vector2i: return Vector2i(floori(float(p[0]) / CELL), floori(float(p[2]) / CELL))
 
+## The work starts with the first frame: beside the loading of the other modules it once crashed the game at the start.
+var _begun := false
 func _process(_d: float) -> void:
+	if not _begun:
+		_begun = true
+		if not _keys.is_empty(): _task = WorkerThreadPool.add_group_task(_build_cell, _keys.size(), 3, false, "streams")
+		return
 	_lock.lock()
 	var got := _ready_meshes
 	_ready_meshes = []

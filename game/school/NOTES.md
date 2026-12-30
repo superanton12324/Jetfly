@@ -22,7 +22,7 @@ A crash puts you back at the step's start in under three seconds. R does the sam
 Gold needs a flight without a crash. Skipping half the steps or more gives "Attended", not a pass. All lessons are open from the start.
 
 ## Voice: read before running voice/build.py
-`build.py speak` must NEVER run without the guard in `voice/guard.py`. VoiceStudio keeps 200 takes and deletes the oldest beyond that; the first tests cost the owner 31 old takes, for good.
+`build.py speak` must NEVER run without the guard in `voice/guard.py`. VoiceStudio keeps 200 takes and deletes the oldest beyond that, for good.
 The guard counts the takes before every request and stops at 190 or when it cannot count. The script removes only takes whose id came back from its own request, and stops if that fails.
 Start it as `nice -n 15 $PY school/voice/build.py speak`: one line at a time, 9 s rest, same lock as tools/gd. Clean stop: create `voice/raw/_stop` (never kill it in the middle of a request, that leaves our take in the app).
 

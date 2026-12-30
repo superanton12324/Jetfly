@@ -12,7 +12,7 @@ func _init() -> void:
 			im.convert(Image.FORMAT_RGBA8)
 			im.set_pixel(0, 0, Color(0.5, 0.6, 0.45, 0.5))   # grey pictures would get a coarser format
 			im.generate_mipmaps()
-			var e := im.compress(Image.COMPRESS_ASTC)
+			var e := im.compress(Image.COMPRESS_BPTC, Image.COMPRESS_SOURCE_GENERIC)   # ASTC is not read by PC graphics cards
 			if e != OK: printerr("compress ", e)
 			out.layers[k] = im
 		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(one, COUNT, 6))

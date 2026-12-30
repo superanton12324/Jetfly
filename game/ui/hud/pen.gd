@@ -18,14 +18,13 @@ static var _digits: Font
 ## The shared figures face as a distance field: stays sharp and glides smoothly while it moves.
 static func digits() -> Font:
 	if _digits == null:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["DIN Alternate", "Avenir Next", "Helvetica Neue", "Arial"])
-		f.font_weight = 700
-		f.multichannel_signed_distance_field = true
-		f.msdf_pixel_range = 14
-		f.msdf_size = 48
-		var v := FontVariation.new()
-		v.base_font = f
+		var f := preload("res://ui/shared/style.gd").face("digits", ["DIN Alternate", "Avenir Next", "Helvetica Neue", "Arial"], 700)
+		var raw: Font = f.base_font if f is FontVariation else f
+		raw.multichannel_signed_distance_field = true
+		raw.msdf_pixel_range = 14
+		raw.msdf_size = 48
+		var v: FontVariation = f if f is FontVariation else FontVariation.new()
+		if v != f: v.base_font = f
 		v.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("tnum"): 1}
 		_digits = v
 	return _digits
