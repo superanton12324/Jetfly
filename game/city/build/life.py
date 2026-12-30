@@ -3,7 +3,7 @@ home(None, None); R = random.Random(99); steam = list(low.steam); cars = {}; Y =
 in_park = lambda x, z: park_in(np.float64(x), np.float64(z)) > -14
 def at(x, z):
     i, j = int((x - GX) / 2), int((z - GZ) / 2); return (road[j, i], place[j, i]) if 0 <= i < NX and 0 <= j < NZ else (999., 255)
-def free(x, z, m=1.0): r_, p_ = at(x, z); return r_ > m and p_ in (0, 1, 2)
+def free(x, z, m=1.0): r_, p_ = at(x, z); return r_ > m and p_ in (0, 1, 2) and math.hypot((x + 2200) / 123, (z - 11560) / 97) > 1      # never in the stadium
 # lamps, trees and parked cars along every street
 def along_x(z, x0, x1, half, side, kind, lampstep, treestep, park=True):
     x = x0 + R.uniform(0, 6)

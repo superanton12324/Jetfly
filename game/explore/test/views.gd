@@ -2,6 +2,7 @@ extends SceneTree
 ## Writes a view file for water/test/sheet.tscn from sites.json: one near and one far view of every place.
 ##   tools/gd script res://explore/test/views.gd -- --out=<file>
 const V := {   # id: [side metres, height, hour, weather]
+	"duck": [70, 34, 15, 0], "moon": [240, 150, 22.5, 0], "suitcases": [95, 45, 16, 0],
 	"arrow": [170, 120, 15, 0], "hare": [330, 520, 14, 0], "scarecrows": [75, 32, 22.5, 0], "wrong_valley": [230, 330, 12, 0], "mailbox": [48, 26, 13, 0],
 	"serpent": [75, 26, 15, 0], "upside_down": [52, 14, 14, 0], "port_patience": [95, 42, 16, 0], "tea_dial": [190, 130, 16.5, 0], "organ": [250, 80, 16, 0],
 	"paper_plane": [62, 38, 15, 0], "lamp": [190, 110, 23, 0], "traffic_light": [62, 24, 15, 0], "breakfast": [62, 42, 15, 0], "smoke_rings": [900, 420, 17.5, 0],

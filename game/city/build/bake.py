@@ -171,7 +171,9 @@ for i in range(-1, 7):
     for j in range(-1, 38):
         x0, x1 = (EAX[i] + EAVE / 2 if i >= 0 else -2912), (EAX[i + 1] - EAVE / 2 if i + 1 < 7 else -1000); z0, z1 = ESZ[j] + ESTREET / 2 if j >= 0 else 11190, ESZ[j + 1] - ESTREET / 2 if j + 1 < 38 else 14215
         edge = min(float(np.interp(z, [p[1] for p in EBUILD[1:-1]], [p[0] for p in EBUILD[1:-1]])) for z in (z0, z1)); q = rect(x0, z0, min(x1, edge), z1) if min(x1, edge) - x0 > 9 else None      # the outline is not convex, so each block ends at its own x
-        if q and area(ccw(q)) > 300 and not (abs(centre(q)[0] + 2200) < 175 and abs(centre(q)[1] - 11560) < 130): eb[(i, j)] = q
+        if q and area(ccw(q)) > 300 and not (abs(centre(q)[0] + 2200) < 175 and abs(centre(q)[1] - 11560) < 130):
+            if x1 > -2064 > x0 and z1 > 11450 and z0 < 11670: q = clip(q, -1, 0, 2064)      # the stadium reaches into these blocks
+            eb[(i, j)] = q
 def fill_east(key, p):
     r = random.Random(key[0] * 1009 + key[1] * 9176 + 5); x, z = centre(p); b = bounds(p); w = b[2] - b[0]
     if key == (-1, 20): return

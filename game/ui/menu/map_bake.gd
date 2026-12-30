@@ -1,7 +1,7 @@
 extends RefCounted
 ## The whole map as one picture. Rendered once per version of the world maps and saved in user://.
 const RES := 2048
-const VERSION := 4
+const VERSION := 5
 static var _tex: Texture2D
 
 static func get_map(host: Node) -> Texture2D:

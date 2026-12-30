@@ -5,7 +5,7 @@ const Catalog := preload("res://explore/catalog.gd")
 const Save := preload("res://explore/save.gd")
 const Secrets := preload("res://explore/secrets.gd")
 const SCHEMES := {&"livery_airmail": 1, &"livery_glacier": 2, &"livery_harlequin": 3, &"livery_tea": 4, &"livery_breakfast": 5, &"livery_lantern": 6, &"livery_dandelion": 7, &"livery_turnip": 8}
-const SMOKE := {&"smoke_white": Color(0.93, 0.94, 0.95), &"smoke_red": Color(0.62, 0.13, 0.07), &"smoke_blue": Color(0.30, 0.55, 0.80), &"smoke_sand": Color(0.86, 0.55, 0.45), &"smoke_gold": Color(0.90, 0.62, 0.10), &"smoke_glow": Color(0.20, 0.95, 0.80)}
+const SMOKE := {&"smoke_white": Color(0.93, 0.94, 0.95), &"smoke_red": Color(0.62, 0.13, 0.07), &"smoke_blue": Color(0.30, 0.55, 0.80), &"smoke_sand": Color(0.86, 0.55, 0.45), &"smoke_gold": Color(0.90, 0.62, 0.10), &"smoke_glow": Color(0.20, 0.95, 0.80), &"smoke_teal": Color(0.05, 0.42, 0.45), &"smoke_pink": Color(0.95, 0.25, 0.55)}
 const LIFE := 26.0
 
 var smoking := false

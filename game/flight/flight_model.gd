@@ -687,4 +687,9 @@ func hit_something(why := "building") -> void:
 
 ## Runway, taxiways and apron roll easily; grass brakes more.
 func _paved(x: float, z: float) -> bool:
-	return (absf(z) < 1560.0 and (absf(x) < 24.0 or (x > 0.0 and x < 1500.0))) or CityField.paved(x, z)
+	if absf(z) < 1560.0 and (absf(x) < 24.0 or (x > 0.0 and x < 1500.0)): return true
+	if x > -765.0 and x < 0.0 and absf(z) < 1400.0:      # the west side: runway 2, taxiway B, the links and the apron
+		var a := absf(z)
+		return absf(x + 330.0) < 24.0 or (a < 1200.0 and absf(x + 480.0) < 15.0) or absf(a - 400.0) < 15.0 or absf(a - 1080.0) < 15.0 \
+			or (a > 1170.0 and a < 1200.0 and x < -330.0) or (x < -540.0 and a < 1100.0) or (x < -465.0 and a < 575.0)
+	return CityField.paved(x, z)

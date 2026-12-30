@@ -311,6 +311,27 @@ def approach_bar(m):   # origin 1 m under the bar
     m.box((0, 0, .95), (4.2, .1, .1), ORANGE, .02); [m.cyl((x, 0, .95), (x, 0, -6), .05, ORANGE, 6) for x in (-1.2, 1.2)]
     for x in (-1.6, -.8, 0, .8, 1.6): m.cyl((x, -.1, 1.08), (x, .1, 1.08), .1, DGREY, 8)
 def papi(m): m.box((0, 0, .55), (1.1, 1.3, .3), ORANGE, .04); [m.cyl((x, y, 0), (x, y, .45), .04, STEEL, 6) for x in (-.4, .4) for y in (-.4, .4)]; m.box((0, -.66, .55), (.8, .02, .16), GLASS, .005); m.box((0, 0, .03), (1.6, 1.6, .06), CONC, .01)
+def launcher(m):   # four tubes on a trailer, raised towards +y
+    m.box((0, -.4, .95), (2.3, 6.4, .3), OLIVE, .04); m.box((0, 3.4, .85), (.3, 1.6, .2), DGREY, .03)
+    for s in (-1, 1):
+        for y in (-1.2, -2.3): m.wheel(s * 1.0, y, .5, .34)
+        for y in (-3.0, 2.2): m.box((s * 1.7, y, .6), (1.4, .22, .18), OLIVE, .03); m.cyl((s * 2.3, y, 0), (s * 2.3, y, .9), .08, STEEL, 8); m.cyl((s * 2.3, y, 0), (s * 2.3, y, .06), .3, DGREY, 12)
+        m.cyl((s * .5, .9, 1.1), (s * .5, .1, 2.6), .09, STEEL, 8)
+    with m.push((0, -2.2, 1.35), rx=52):
+        for x in (-.56, .56):
+            for z in (.55, 1.65):
+                m.box((x, 2.6, z), (1.02, 5.9, 1.02), OLIVE, .05); m.box((x, 5.57, z), (.9, .05, .9), DGREY, .02)
+                for y in (.6, 2.6, 4.6): m.box((x, y, z), (1.07, .12, 1.07), KHAKI, .02)
+        m.box((0, 2.4, -.03), (1.6, 5, .16), DGREY, .03)
+def radar_truck(m):
+    chassis(m, 8.4, 2.4); cab(m, 3.35, 2.4, 1.95, .62, 1.75, OLIVE); m.box((0, -.3, 1.7), (2.35, 3.2, 1.7), OLIVE, .06); m.box((0, -2.9, 1.0), (2.35, 2.2, .25), OLIVE, .03)
+    for s in (-1, 1):
+        for y in (3.35, -1.6, -2.75): m.wheel(s * 1.02, y, .5, .36)
+    m.cyl((0, -2.9, 1.1), (0, -2.9, 2.7), .35, DGREY, 14)
+    with m.push((0, -2.9, 2.6), rx=-18): m.box((0, 0, 1.6), (3.4, .35, 3.0), OLIVE, .05); m.box((0, -.19, 1.6), (3.1, .04, 2.7), KHAKI, .01); [m.box((x, -.22, 1.6), (.04, .03, 2.6), DGREY, .005) for x in np_range(-1.4, 1.4, 9)]
+    rear(m, -4.15, 2.4, .85)
+def np_range(a, b, n): return [a + (b - a) * i / (n - 1) for i in range(n)]
+def berm(m): m.box((0, 0, .9), (17.5, 7.4, 2.2), (.052, .068, .024, .95, 0, 0), .5, (.93, .28))
 SEG = {'0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abfgcd', 'A': 'efabcg', '-': 'g', 'B': 'fedcg'}
 def sign(txt, bg, fg, w):
     def f(m):
@@ -325,7 +346,7 @@ def sign(txt, bg, fg, w):
     return f
 sign_hold = sign('36-18', (.42, .02, .012, .5, 0, .9), (.8, .8, .78, .5, 0, .9), 2.5); sign_taxi = sign('A', (.02, .02, .02, .5, 0, .9), (.7, .42, .03, .5, 0, .9), 1.1); sign_dist = sign('3', (.02, .02, .02, .5, 0, .9), (.8, .8, .78, .5, 0, .9), 1.1)
 
-NAMES = ['transport', 'helicopter', 'fuel_truck', 'truck', 'fire_truck', 'jeep', 'car', 'tug', 'loader', 'generator', 'crew_a', 'crew_b', 'cone', 'extinguisher', 'ladder', 'crate', 'container_a', 'container_b', 'container_c', 'blast_wall', 'barrier', 'mast', 'street', 'flagpole', 'windsock', 'antenna', 'beacon', 'lamp_edge', 'lamp_taxi', 'approach_bar', 'papi', 'sign_hold', 'sign_taxi', 'sign_dist']
+NAMES = ['transport', 'helicopter', 'fuel_truck', 'truck', 'fire_truck', 'jeep', 'car', 'tug', 'loader', 'generator', 'crew_a', 'crew_b', 'cone', 'extinguisher', 'ladder', 'crate', 'container_a', 'container_b', 'container_c', 'blast_wall', 'barrier', 'mast', 'street', 'flagpole', 'windsock', 'antenna', 'beacon', 'lamp_edge', 'lamp_taxi', 'approach_bar', 'papi', 'sign_hold', 'sign_taxi', 'sign_dist', 'launcher', 'radar_truck', 'berm']
 if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for n in NAMES: q = Mod(); globals()[n](q); finish(q, n)

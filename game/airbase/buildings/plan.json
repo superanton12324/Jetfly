@@ -1093,6 +1093,575 @@
     1180.0
    ],
    "note": "glide slope hut and mast"
+  },
+  {
+   "name": "Transporthangar W1",
+   "model": "hangar_big",
+   "center": [
+    -803,
+    -480
+   ],
+   "size": [
+    86,
+    24,
+    92
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -760.0,
+    -480.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "Transporthangar W2",
+   "model": "hangar_big",
+   "center": [
+    -803,
+    -370
+   ],
+   "size": [
+    86,
+    24,
+    92
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -760.0,
+    -370.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "Transporthangar W3",
+   "model": "hangar_big",
+   "center": [
+    -803,
+    -260
+   ],
+   "size": [
+    86,
+    24,
+    92
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -760.0,
+    -260.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "Operationsbygning W",
+   "model": "ops",
+   "center": [
+    -773,
+    -150
+   ],
+   "size": [
+    22,
+    13,
+    84
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -762.0,
+    -150.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "Brandstation W",
+   "model": "fire",
+   "center": [
+    -778,
+    -60
+   ],
+   "size": [
+    32,
+    9,
+    54
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -762.0,
+    -60.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "Hangar 8",
+   "model": "hangar_closed",
+   "center": [
+    -791,
+    70
+   ],
+   "size": [
+    58,
+    17,
+    50
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -762.0,
+    70.0
+   ],
+   "note": "",
+   "number": 8
+  },
+  {
+   "name": "Hangar 9",
+   "model": "hangar_open",
+   "center": [
+    -791,
+    154
+   ],
+   "size": [
+    58,
+    17,
+    50
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -762.0,
+    154.0
+   ],
+   "note": "",
+   "number": 9
+  },
+  {
+   "name": "Hangar 10",
+   "model": "hangar_closed",
+   "center": [
+    -791,
+    238
+   ],
+   "size": [
+    58,
+    17,
+    50
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -762.0,
+    238.0
+   ],
+   "note": "",
+   "number": 10
+  },
+  {
+   "name": "Lager 5",
+   "model": "warehouse",
+   "center": [
+    -776,
+    320
+   ],
+   "size": [
+    32,
+    10,
+    64
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -760.0,
+    320.0
+   ],
+   "note": "",
+   "number": 5
+  },
+  {
+   "name": "Lager 6",
+   "model": "warehouse",
+   "center": [
+    -776,
+    395
+   ],
+   "size": [
+    32,
+    10,
+    64
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -760.0,
+    395.0
+   ],
+   "note": "",
+   "number": 6
+  },
+  {
+   "name": "Autoværksted W",
+   "model": "workshop",
+   "center": [
+    -771,
+    490
+   ],
+   "size": [
+    22,
+    8,
+    84
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -760.0,
+    490.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "Shelter WN1",
+   "model": "shelter",
+   "center": [
+    -720,
+    -790
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 160,
+   "door_dir": [
+    0.94,
+    0.342
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -701.2,
+    -783.2
+   ],
+   "note": "",
+   "number": 9
+  },
+  {
+   "name": "Shelter WN2",
+   "model": "shelter_open",
+   "center": [
+    -720,
+    -880
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 160,
+   "door_dir": [
+    0.94,
+    0.342
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -701.2,
+    -873.2
+   ],
+   "note": "",
+   "number": 10
+  },
+  {
+   "name": "Shelter WN3",
+   "model": "shelter",
+   "center": [
+    -720,
+    -970
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 160,
+   "door_dir": [
+    0.94,
+    0.342
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -701.2,
+    -963.2
+   ],
+   "note": "",
+   "number": 11
+  },
+  {
+   "name": "Shelter WN4",
+   "model": "shelter",
+   "center": [
+    -720,
+    -1060
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 160,
+   "door_dir": [
+    0.94,
+    0.342
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -701.2,
+    -1053.2
+   ],
+   "note": "",
+   "number": 12
+  },
+  {
+   "name": "Shelter WS1",
+   "model": "shelter",
+   "center": [
+    -720,
+    790
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 200,
+   "door_dir": [
+    0.94,
+    -0.342
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -701.2,
+    783.2
+   ],
+   "note": "",
+   "number": 13
+  },
+  {
+   "name": "Shelter WS2",
+   "model": "shelter",
+   "center": [
+    -720,
+    880
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 200,
+   "door_dir": [
+    0.94,
+    -0.342
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -701.2,
+    873.2
+   ],
+   "note": "",
+   "number": 14
+  },
+  {
+   "name": "Shelter WS3",
+   "model": "shelter",
+   "center": [
+    -720,
+    970
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 200,
+   "door_dir": [
+    0.94,
+    -0.342
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -701.2,
+    963.2
+   ],
+   "note": "",
+   "number": 15
+  },
+  {
+   "name": "Shelter WS4",
+   "model": "shelter",
+   "center": [
+    -720,
+    1060
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 200,
+   "door_dir": [
+    0.94,
+    -0.342
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -701.2,
+    1053.2
+   ],
+   "note": "",
+   "number": 16
+  },
+  {
+   "name": "Kaserne 5",
+   "model": "barracks",
+   "center": [
+    1165,
+    -660
+   ],
+   "size": [
+    14,
+    13,
+    66
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    1165.0,
+    -653.0
+   ],
+   "note": "",
+   "number": 5
+  },
+  {
+   "name": "Kaserne 6",
+   "model": "barracks",
+   "center": [
+    1165,
+    -615
+   ],
+   "size": [
+    14,
+    13,
+    66
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    1165.0,
+    -608.0
+   ],
+   "note": "",
+   "number": 6
+  },
+  {
+   "name": "Kaserne 7",
+   "model": "barracks",
+   "center": [
+    1165,
+    -570
+   ],
+   "size": [
+    14,
+    13,
+    66
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    1165.0,
+    -563.0
+   ],
+   "note": "",
+   "number": 7
+  },
+  {
+   "name": "Kaserne 8",
+   "model": "barracks",
+   "center": [
+    1165,
+    -525
+   ],
+   "size": [
+    14,
+    13,
+    66
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    1165.0,
+    -518.0
+   ],
+   "note": "",
+   "number": 8
   }
  ],
  "suggested_roads": [
@@ -1146,7 +1715,7 @@
      -500
     ],
     [
-     1100,
+     1214,
      -500
     ]
    ],

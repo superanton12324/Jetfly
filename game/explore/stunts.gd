@@ -40,6 +40,12 @@ func setup(places: Dictionary, placement: Dictionary) -> void:
 		var pos := vec(q)
 		_gate(&"mixer", pos + Vector3(0, 93.5, -7.2), Vector3(0, 0, 1), Vector2(46.0, 46.0), true)
 
+	# Brasswick: a tower with a passage, the ring in the harbour, two bridges
+	_gate(&"gate_house", Vector3(-4684, 56, 13340), Vector3(0, 0, 1), Vector2(21, 50))
+	_gate(&"promise", Vector3(-5790, 68, 14080), Vector3(0, 0, 1), Vector2(37, 37), true)
+	_gate(&"ash_strait", Vector3(-6200, 25, 11520), Vector3(0, 0, 1), Vector2(390, 19))
+	_gate(&"toll", Vector3(-3305, 22, 13520), Vector3(0, 0, 1), Vector2(215, 16))
+
 static func vec(q: Variant) -> Vector3:
 	if q is Dictionary: q = q.get("pos", q.get("position"))
 	return Vector3(q[0], q[1], q[2]) if q.size() > 2 else Vector3(q[0], World.height_at(q[0], q[1]), q[1])
@@ -107,6 +113,13 @@ func _passes(st: JetState, p: Vector3, last: Vector3, moved: float, up: float) -
 	_pass(&"skipping", lagoon and st.agl < 12.0, moved, 1500.0, st.agl, st, 12.0)
 	var town := Vector2(p.x + 2128.0, p.z - 5872.0).length() < 480.0
 	_pass(&"chimneys", town and st.agl < 60.0, moved, 480.0, st.agl, st, 60.0)
+	if p.x > -5400.0 and p.x < -2000.0 and p.z > 11300.0 and p.z < 13300.0:
+		var here := Vector2(p.x, p.z); var street := p.y - 6.0
+		_pass(&"signal", here.distance_to(Vector2(-4900, 12970)) < 95.0 and street < 90.0, moved, 90.0, street, st, 90.0)
+		var way := Geometry2D.get_closest_point_to_segment(here, Vector2(-4880, 13034), Vector2(-5148, 12560))
+		_pass(&"lantern", here.distance_to(way) < 32.0 and street < 90.0, moved, 400.0, street, st, 90.0)
+		var bowl := (here - Vector2(-2200, 11560)) / Vector2(94, 73)
+		_pass(&"stadium", bowl.length() < 1.0 and p.y < 54.0, moved, 90.0, street, st, 48.0)
 	# The carrier's deck: 20 m over the water, bow at 25 degrees
 	var d := p - Vector3(-13531.0, 0.0, -1207.0)
 	var fwd := Vector3(sin(deg_to_rad(25.0)), 0, -cos(deg_to_rad(25.0)))

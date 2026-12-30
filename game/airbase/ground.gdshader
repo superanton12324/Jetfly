@@ -39,9 +39,9 @@ float glyph(float i, vec2 q, vec2 dx, vec2 dy) {   // q: units from the middle, 
 	return clamp((v - 0.5) / clamp(w, 0.12, 1.0) + 0.5, 0.0, 1.0);
 }
 
-// x white, y yellow
-vec2 runway_paint(vec2 p, vec2 w, vec2 dx, vec2 dy) {
-	float s = p.y > 0.0 ? 1.0 : -1.0, z = 1500.0 - abs(p.y), x = p.x * s, ax = abs(x), v = 0.0;
+// x white, y yellow. p from the middle of the runway, len half its length, side: which letters it carries
+vec2 runway_paint(vec2 p, float len, bool east, vec2 w, vec2 dx, vec2 dy) {
+	float s = p.y > 0.0 ? 1.0 : -1.0, z = len - abs(p.y), x = p.x * s, ax = abs(x), v = 0.0;
 	if (z < 0.0) {   // chevrons on the overrun
 		float q = mod(z - ax * 1.0, 30.0) - 15.0;
 		return vec2(0.0, band(q, 0.0, 0.65, w.x + w.y) * step(ax, 21.5) * step(-198.0, z));
@@ -52,8 +52,9 @@ vec2 runway_paint(vec2 p, vec2 w, vec2 dx, vec2 dy) {
 	else if (z < 70.0) {
 		vec2 k = vec2(1.0 / 1.35, 1.0 / 2.0);
 		float d0 = s > 0.0 ? 3.0 : 1.0, d1 = s > 0.0 ? 6.0 : 8.0;
-		vec2 q = vec2(x, z - 55.0) * k, sx = vec2(s, -s) * k;
+		vec2 q = vec2(x, z - 63.0) * k, sx = vec2(s, -s) * k;
 		v += x < 0.0 ? glyph(d0, q + vec2(2.9, 0.0), dx * sx, dy * sx) : glyph(d1, q - vec2(2.9, 0.0), dx * sx, dy * sx);
+		v += glyph(east == (s > 0.0) ? 25.0 : 20.0, q + vec2(0.0, 7.6), dx * sx, dy * sx);
 	} else if (z < 940.0) {
 		v += band(ax, 11.0, 3.0, w.x) * range_(z, 300.0, 345.0, w.y);
 		float n = z < 200.0 ? 3.0 : (z > 580.0 && z < 800.0 ? 2.0 : (z > 880.0 ? 1.0 : 0.0));
@@ -81,7 +82,11 @@ void fragment() {
 	if (edge < 0.0) discard;
 	vec4 zone = textureLod(zones_tex, uv, lod - 2.0);
 	float is_c = clamp(0.5 - sd.y / max(wxy.x + wxy.y, 0.02), 0.0, 1.0);
-	bool rwy = abs(p.x) < 29.5;
+	// Two runways: the long one on x = 0, the second on x = -330
+	bool west = p.x < -200.0;
+	float r_len = west ? 1200.0 : 1500.0;
+	vec2 rp = vec2(west ? p.x + 330.0 : p.x, p.y);
+	bool rwy = abs(rp.x) < 29.5 && abs(p.y) < r_len + 200.0;
 	vec4 mac = texture(macro_tex, p / 64.0), mac2 = texture(macro_tex, vec2(p.y, -p.x) / 151.0 + 0.37);
 	vec3 col; vec2 nrm; float rough, height;
 
@@ -90,7 +95,7 @@ void fragment() {
 	float tone = mix(zone.r, 0.36, rwy ? 1.0 : 0.0) - 0.5;
 	vec3 a_col = vec3(0.083, 0.081, 0.078) * (1.0 + 0.5 * tone) * mix(0.55, 1.45, as.b) * mix(0.85, 1.15, as2.b);
 	a_col *= 1.0 + (mac.g - 0.5) * 0.55 + (n1.r - 0.5) * 0.35 + (n2.r - 0.5) * 0.3;
-	float lane = rwy ? p.x : (abs(sd.x) + 0.7);
+	float lane = rwy ? rp.x : (abs(sd.x) + 0.7);
 	float lj = band(mod(lane + 2.5, 5.0), 2.5, 0.02, wxy.x + wxy.y);
 	float crack = max(mac.r, mac2.r * 0.6);
 	a_col = mix(a_col, vec3(0.022), max(mac.a * 0.75, lj * 0.5));
@@ -118,9 +123,9 @@ void fragment() {
 	// Paint
 	float worn = smoothstep(0.30, 0.62, n0.b * 0.55 + n1.b * 0.3 + height * 0.35), pa = 0.0;
 	vec3 pc = vec3(0.0);
-	if (abs(p.x) < 22.8) {
-		vec2 r = runway_paint(p, wxy, dx, dy);
-		pa = max(r.x, r.y); pc = r.x > r.y ? PAINT[1] : PAINT[0] * 0.8;
+	if (rwy && abs(rp.x) < 22.8) {
+		vec2 q = runway_paint(rp, r_len, !west, wxy, dx, dy);
+		pa = max(q.x, q.y); pc = q.x > q.y ? PAINT[1] : PAINT[0] * 0.8;
 	}
 	if (fmin < 1.4) {
 		float cell = texelFetch(cells_tex, ivec2((p - map_rect.xy) / cell_size), 0).r;
@@ -154,9 +159,9 @@ void fragment() {
 
 	// Rubber, wheel paths and oil
 	if (rwy) {
-		float z = 1500.0 - abs(p.y);
+		float z = r_len - abs(p.y);
 		float t = smoothstep(120.0, 330.0, z) * smoothstep(1000.0, 480.0, z);
-		float ax = abs(p.x), lat = exp(-pow((ax - 2.4) / 1.5, 2.0)) + 0.55 * exp(-pow(ax / 7.0, 2.0));
+		float ax = abs(rp.x), lat = exp(-pow((ax - 2.4) / 1.5, 2.0)) + 0.55 * exp(-pow(ax / 7.0, 2.0));
 		vec4 st = texture(noise_tex, p / vec2(11.0, 150.0)), s2 = texture(noise_tex, p / vec2(4.0, 90.0) + 0.5);
 		float rub = clamp(t * lat * (0.35 + 1.1 * st.g) * (0.5 + s2.g) + 0.22 * exp(-pow(ax / 6.0, 2.0)) * st.g, 0.0, 0.92);
 		col = mix(col, vec3(0.017, 0.0165, 0.017), rub); rough = mix(rough, 0.58, rub);
@@ -189,14 +194,15 @@ void fragment() {
 	vec3 glow = vec3(0.0);
 	if (g_night > 0.01) {
 		glow = vec3(1.0, 0.66, 0.34) * zone.a * zone.a * 3.0;
-		if (abs(p.y) < 1530.0 && abs(p.x) < 60.0) {
-			vec2 q = vec2(abs(p.x) - 24.5, mod(p.y + 30.0, 60.0) - 30.0);
+		if (abs(p.y) < r_len + 30.0 && abs(rp.x) < 60.0) {
+			vec2 q = vec2(abs(rp.x) - 24.5, mod(p.y + 30.0, 60.0) - 30.0);
 			glow += vec3(1.0, 0.80, 0.52) * 4.0 / (dot(q, q) * 0.5 + 1.0);
-			q = vec2(p.x, mod(p.y + 7.5, 15.0) - 7.5);
+			q = vec2(rp.x, mod(p.y + 7.5, 15.0) - 7.5);
 			glow += vec3(1.0, 0.92, 0.75) * 0.4 / (dot(q, q) * 2.0 + 0.3);
 		}
-		if (abs(p.x - 200.0) < 40.0 && abs(p.y) < 1500.0) {
-			vec2 q = vec2(abs(p.x - 200.0) - 16.0, mod(p.y + 15.0, 30.0) - 15.0);
+		float tx = abs(p.x - (west ? -480.0 : 200.0));
+		if (tx < 40.0 && abs(p.y) < r_len) {
+			vec2 q = vec2(tx - 16.0, mod(p.y + 15.0, 30.0) - 15.0);
 			glow += vec3(0.08, 0.22, 1.0) * 2.0 / (dot(q, q) * 1.2 + 0.8);
 		}
 		glow *= g_night;

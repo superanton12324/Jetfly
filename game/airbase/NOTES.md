@@ -26,3 +26,10 @@
 - Floodlights: 200 m range, no highlight on dry paving. Night at the apron 1.8 ms (was 2.3-2.6), runway 0.85, day 0.5-0.7. Fewer puddles in dry weather, stronger approach lamps and PAPI by day.
 - Open: parked jets are dark at night; the runway has little contrast from 1 km out by day; taxiing jets not looked at.
 - Painted text is only numbers and letters. Danish road names in tools/layout.py are internal ids and never drawn.
+
+## West side (runway 2)
+- Runway 18R/36L at x -330, z -1200 to 1200, taxiway B at x -480, west apron x -762 to -540. Main runway is now 18L/36R. `flight/flight_model.gd _paved()` knows all of it; `ui/hud/hud.gd _landing()` guides to runway 2 when the jet is west of x -165 in free roam.
+- Houses: `buildings/gen/make_plan.py`, then `build.py -- signs`. Paving, stands, lights, routes, four air-defence sites, running track, squads: `tools/layout.py`. New props (launcher, radar_truck, berm): `tools/models.py`.
+- Parked Halberd, Mastiff and Hornbill: `tools/fleet_parked.gd` writes `models/*_parked.res`. Run it again when an aircraft model changes.
+- Marching squads and runners: `_squads()` and `_march()` in `airbase.gd`, legs and arms in `march.gdshader`.
+- Checked: courses 48 of 48, landings 360 of 360, restart leaves nothing solid on runway or spawn. Cost of the whole base 0.9 to 1.3 ms, east apron at night 2.4 ms.

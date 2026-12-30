@@ -55,11 +55,27 @@ b("Portbygning", "gate", 1470, 60, [22, 7, 34], 180,
 b("Glidebanehytte N", "navhut", -140, -1180, [4, 13, 6], 180, "glide slope hut and mast")
 b("Glidebanehytte S", "navhut", -140, 1180, [4, 13, 6], 180, "glide slope hut and mast")
 
+# West side: everything faces the west apron, doors on x = -760 (shelters: the lane at x = -611)
+for i, z in enumerate([-480, -370, -260]):
+    b("Transporthangar W%d" % (i + 1), "hangar_big", -803, z, [86, 24, 92], 180)
+b("Operationsbygning W", "ops", -773, -150, [22, 13, 84], 180)
+b("Brandstation W", "fire", -778, -60, [32, 9, 54], 180)
+for i, z in enumerate([70, 154, 238]):
+    b("Hangar %d" % (i + 8), ["hangar_closed", "hangar_open", "hangar_closed"][i], -791, z, [58, 17, 50], 180, number=i + 8)
+for i, z in enumerate([320, 395]):
+    b("Lager %d" % (i + 5), "warehouse", -776, z, [32, 10, 64], 180, number=i + 5)
+b("Autoværksted W", "workshop", -771, 490, [22, 8, 84], 180)
+for s in (-1, 1):
+    for i, z in enumerate([790, 880, 970, 1060]):
+        b("Shelter W%s%d" % ("N" if s < 0 else "S", i + 1), "shelter_open" if i == 1 and s < 0 else "shelter", -720, s * z, [40, 9.5, 27], 180 + s * 20, number=i + (9 if s < 0 else 13))
+for i, z in enumerate([-660, -615, -570, -525]):
+    b("Kaserne %d" % (i + 5), "barracks", 1165, z, [14, 13, 66], 90, number=i + 5)
+
 roads = [
     dict(name="Hangarvej", points=[[880, -700], [880, 700]], width=9),
     dict(name="Østvej", points=[[1100, -700], [1100, 1060]], width=8),
     dict(name="Portvej", points=[[880, 60], [1500, 60]], width=10),
-    dict(name="Nordvej", points=[[880, -500], [1100, -500]], width=7),
+    dict(name="Nordvej", points=[[880, -500], [1214, -500]], width=7),
     dict(name="Kasernevej", points=[[880, -230], [1100, -230]], width=7),
     dict(name="Sydvej", points=[[880, 320], [1100, 320]], width=7),
     dict(name="Depotvej", points=[[1100, 505], [1185, 505]], width=8),

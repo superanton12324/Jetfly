@@ -20,7 +20,7 @@ void vertex() {
 	if (kind == 0) { r = 0.11; day = 0.16; }
 	else if (kind == 1) { col = vec3(0.10, 1.0, 0.42); b = lobe(to, dir, 1.0) * 1.3; day = 0.3; }
 	else if (kind == 2) { col = vec3(1.0, 0.05, 0.02); b = lobe(to, dir, 1.0) * 1.2; day = 0.25; }
-	else if (kind == 3) { r = 0.05; b = 0.45; day = 0.06; float z = abs(c.z) ; if (z > 1200.0 && to.z * c.z < 0.0) col = vec3(1.0, 0.06, 0.03); }
+	else if (kind == 3) { r = 0.05; b = 0.45; day = 0.06; float z = abs(c.z) ; if (z > (c.x < -200.0 ? 900.0 : 1200.0) && to.z * c.z < 0.0) col = vec3(1.0, 0.06, 0.03); }
 	else if (kind == 12) { r = 0.05; b = 0.55 * lobe(to, dir, 2.0); day = 0.08; }
 	else if (kind == 4) { r = 0.13; b = 1.5 * lobe(to, dir, 3.0); day = 0.7; }
 	else if (kind == 5) { r = 0.22; col = vec3(0.80, 0.90, 1.0); float t = fract(g_time * 0.9) * 1.25 - (1.0 - ph); b = 9.0 * lobe(to, dir, 2.0) * smoothstep(0.045, 0.0, abs(t)); day = 0.6; }

@@ -10,7 +10,7 @@ func check(what: String, ok: bool) -> void:
 func book_page() -> Control: return menu._screens.get("logbook")
 
 func book() -> void:
-	await key(KEY_DOWN, 3)
+	await key(KEY_DOWN, 4)
 	await key(KEY_ENTER)
 	check("opens from the main menu", menu.stack.back() == "logbook")
 	await pic("letters", 2.5)
@@ -42,10 +42,10 @@ func paused() -> void:
 	await pic("pause", 0.8)
 	var it: Array = menu._screens.pause.items
 	await key(KEY_UP); print("Up from Resume with the logbook: ", it.find(get_viewport().gui_get_focus_owner()))
-	it[0].grab_focus(); it[2].visible = false
+	it[0].grab_focus(); it[3].visible = false
 	await key(KEY_UP); print("Up from Resume without it: ", it.find(get_viewport().gui_get_focus_owner()))
-	it[2].visible = true; it[0].grab_focus()
-	await key(KEY_DOWN, 2); await key(KEY_ENTER)
+	it[3].visible = true; it[0].grab_focus()
+	await key(KEY_DOWN, 3); await key(KEY_ENTER)
 	check("opens from pause", menu.stack.back() == "logbook" and get_tree().paused)
 	await pic("in_pause", 1.0)
 	await key(KEY_ESCAPE)

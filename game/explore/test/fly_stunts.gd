@@ -35,6 +35,7 @@ func _go() -> void:
 	W = root.get_node("World")
 	var land: Node3D = load("res://landmarks/landmarks.tscn").instantiate()
 	root.add_child(land)
+	root.add_child((load("res://city/city.tscn") as PackedScene).instantiate())
 	for i in 4: await physics_frame
 	S = load("res://explore/stunts.gd").new()
 	S.setup(JSON.parse_string(FileAccess.get_file_as_string("res://landmarks/places.json")), JSON.parse_string(FileAccess.get_file_as_string("res://landmarks/placement.json")))
@@ -68,6 +69,13 @@ func _go() -> void:
 		line.append(va + vd * q[0] + vn * q[1] + Vector3.UP * (q[2] - 16))
 	plans[&"express"] = {"path": line, "v": 130.0}
 	plans[&"drain"] = {"path": _canyon(), "v": 150.0}
+	plans[&"gate_house"] = {"path": [Vector3(-4684, 60, 15000), Vector3(-4684, 40, 14500), Vector3(-4684, 42, 13320), Vector3(-4684, 48, 12600), Vector3(-4684, 90, 11600)], "v": 195.0}
+	plans[&"promise"] = {"path": [Vector3(-5790, 68, 15300), Vector3(-5790, 68, 14080), Vector3(-5790, 80, 13700), Vector3(-5900, 200, 13000)], "v": 150.0}
+	plans[&"ash_strait"] = {"path": [Vector3(-6200, 40, 13300), Vector3(-6200, 25, 12500), Vector3(-6200, 25, 11000), Vector3(-6200, 120, 10000)], "v": 200.0}
+	plans[&"toll"] = {"path": [Vector3(-3190, 60, 14900), Vector3(-3190, 24, 14100), Vector3(-3190, 22, 13000), Vector3(-3190, 120, 12600)], "v": 190.0}
+	var way := [Vector3(-5600, 200, 11800), Vector3(-5290, 110, 12310), Vector3(-5148, 62, 12560), Vector3(-4900, 66, 12998), Vector3(-4916, 90, 13120), Vector3(-4916, 150, 13500), Vector3(-4916, 260, 14100)]
+	plans[&"signal"] = {"path": way, "v": 170.0}; plans[&"lantern"] = {"path": way, "v": 170.0}
+	plans[&"stadium"] = {"path": [Vector3(-2200, 160, 12460), Vector3(-2200, 78, 11860), Vector3(-2200, 56, 11690), Vector3(-2200, 40, 11560), Vector3(-2200, 60, 11430), Vector3(-2200, 100, 11260), Vector3(-2200, 200, 10560)], "v": 140.0}
 	var bad := 0
 	for id: StringName in plans:
 		if only != "" and only != String(id): continue

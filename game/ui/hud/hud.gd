@@ -108,6 +108,7 @@ func _landing(d: float) -> void:
 	var dir := Vector3(0, 0, -1.0 if st.velocity.z <= 0.0 else 1.0)
 	var half := RUNWAY_HALF
 	var mid := Vector3(0, World.layout.base.height, 0)
+	if Game.mode == Game.Mode.FREE_ROAM and st.position.x < -165.0: mid.x = -330.0; half = 1200.0      # runway 2 of the base
 	if city:
 		dir = Vector3(-1.0 if st.velocity.x <= 0.0 else 1.0, 0, 0); half = CityField.HALF; mid = CityField.MID
 	var threshold := mid - dir * half

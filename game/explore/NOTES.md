@@ -11,7 +11,7 @@ Pull to every region: two or three secrets and at least one stunt each. The last
 Rules: nothing here blocks or slows the jet. Solid things are few and marked by light. Free roam only.
 
 ## Files
-- `catalog.gd` every text and number: 18 secrets, 17 stunts, 4 events, 18 rewards. `sites.json` places, written by `place.gd` (rules: roads, lots, trees, landmarks, 160 m from courses).
+- `catalog.gd` every text and number: 21 secrets, 24 stunts, 4 events, 20 rewards. `sites.json` places, written by `place.gd` (the three in Brasswick by hand: put them back if you run it) (rules: roads, lots, trees, landmarks, 160 m from courses).
 - `explore.gd` director and mode changes. `secrets.gd` builds and moves the places, `check()` finds them. `stunts.gd` gates and chains. `events.gd` one event at a time (first after 100 s, then every 150-260 s) and the goose escort.
 - `rewards.gd` paint (material overrides on the player's jet only), smoke, rings, confetti. `hud.gd` messages. `ui/` logbook page. `save.gd` progress.
 - `shape.gd` mesh kit, `shaders/`, `synth/build.py` makes `wav/`. Colour alpha up to 0.5 = glow at night, 1 = none.
@@ -30,3 +30,6 @@ main/main.gd (WORLD_MODULES), ui/menu.gd (page, `--screen`, A and B for ui_accep
 ## Weak
 - Scarecrow match at night costs 0.4 ms GPU at 80 m (its lamp), 0.1 ms or less from 550 m. Places have no collision: the jet flies through them.
 - Stunts proven with flight help on, not off. The volcano's rings can sit in cloud. Goose escort and Dandelion can pass through hills when you fly very low.
+
+## Brasswick
+Three secrets (duck, moon, suitcases) and seven stunts (gate_house, promise, ash_strait, toll, signal, lantern, stadium). Gates and streets are plain numbers in `stunts.gd`; if the city plan changes, run `test/fly_stunts.gd`: it loads the city's collision and flies them all.

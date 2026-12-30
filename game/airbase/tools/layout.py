@@ -91,6 +91,15 @@ def light(kind, x, z, y=.35, yaw=0, ph=0): lights.append([kind, round(x, 2), y, 
 
 LINKS = [-1485, -750, 0, 750, 1485]; LANES = [300, 510, 725]; CROSS = [-600, -300, 0, 300, 600]
 rect(-29.5, -1700, 29.5, 1700)
+# West side: runway 2, taxiway B and the west apron
+R2, R2L, TB, WLINKS = -330, 1200, -480, [-1080, -400, 400, 1080]
+rect(R2 - 29.5, -R2L - 200, R2 + 29.5, R2L + 200)
+rect(TB - 15, -1185, TB + 15, 1185, tone=.62)
+for z in WLINKS: rect(R2, z - 15, 0, z + 15, k=34, tone=.58)
+for z in (-1185, *WLINKS, 1185): rect(TB, z - 15, R2, z + 15, k=34, tone=.58)
+rect(-762, -640, -540, 640, c=True)
+WCROSS = [-560, -280, 0, 280, 560]
+for z in WCROSS: rect(-555, z - 15, TB, z + 15, k=22, tone=.6)
 rect(185, -1500, 215, 1500, tone=.62)
 for z in LINKS: rect(0, z - 15, 200, z + 15, k=34, tone=.58)
 rect(260, -700, 762, 700, c=True)
@@ -100,20 +109,22 @@ SHEL = [b for b in PLAN['buildings'] if b['model'] == 'shelter']
 for s in (-1, 1):
     rect(729, s * 690, 751, s * 1112, k=20, tone=.6)
     rect(205, s * 1050, 740, s * 1072, k=30, tone=.6)
+    rect(-622, s * 620, -600, s * 1091, k=20, tone=.6); rect(-611, s * 1069, TB, s * 1091, k=30, tone=.6)
 for b in SHEL:
     d, a = b['door_at'], b['door_dir']; e = (d[0] + a[0] * 96, d[1] + a[1] * 96)
     strip([(d[0] - a[0] * 2, d[1] - a[1] * 2), e], 9.5, 20, tone=.6)
-    line(round_path([(740, e[1] + (-30 if a[1] < 0 else 30)), e, tuple(d)], 24, 3), .3); wear([e, d], 3.5)
-    text('S%d' % b['number'], d[0] + a[0] * 20 - a[1] * 6, d[1] + a[1] * 20 + a[0] * 6, 2.2, 90)
+    line(round_path([(740 if d[0] > 0 else -611, e[1] + (-30 if a[1] < 0 else 30)), e, tuple(d)], 24, 3), .3); wear([e, d], 3.5)
+    text('S%d' % b['number'], d[0] + a[0] * 20 - a[1] * 6, d[1] + a[1] * 20 + a[0] * 6, 2.2, 90 if a[0] < 0 else 270)
 ROADS = {r['name']: [[tuple(p) for p in r['points']], r['width']] for r in PLAN['suggested_roads']}
 ROADS['Portvej'][0] = [(880, 60), (1760, 60)]
 E_, W_, NS = 1440, -880, 2270
 per = round_path([(W_, -NS), (E_, -NS), (E_, NS), (W_, NS)], 60, 8, True)
 strip(per, 3.2, tone=.36)
 ROADS['Kraftvej'] = [[(1100, 190), (1278, 190)], 7]; ROADS['Tårnvej'] = [[(1100, -330), (1172, -330)], 5]
-ROADS['Vestvej'] = [[(W_, 0), (-330, 0)], 5]; ROADS['Radar2'] = [[(1400, -872), (E_, -872)], 5]
+ROADS['Vestvej'] = [[(W_, 0), (-755, 0)], 7]; ROADS['Radar2'] = [[(1400, -872), (E_, -872)], 5]
 ROADS['Ammo2'] = [[(1420, 1060), (E_, 1060)], 6]
-for s in (-1, 1): ROADS['Nav%d' % s] = [[(W_, s * 1180), (-133, s * 1180)], 4]
+for s in (-1, 1): ROADS['Nav%d' % s] = [[(-133, s * 1090), (-133, s * 1176)], 4]
+ROADS['Kasernegade'] = [[(1214, -672), (1214, -490)], 6]
 for n, (p, w) in ROADS.items():
     strip(p, w / 2, 14, tone=.4)
     if w >= 7 and n != 'Lagergård': line(p, .12, WHI, 1, 9)
@@ -135,6 +146,15 @@ for b in PLAN['buildings']:
         d = b['door_at']; rect(d[0] - 1.2, d[1], d[0] + 50, d[1] + 2.4, 2, c=True)
 rect(1160, -345, 1172, -315, 5); rect(1262, 165, 1280, 215, 6); rect(1210, 1016, 1390, 1104, 8)
 rect(1168, 440, 1187, 570, 8); rect(1392, -893, 1420, -872, 5); rect(1276, -872, 1300, -850, 5)
+# Parade ground and a 400 m running track beside the new barracks
+rect(1210, -506, 1236, -494, 8, tone=.5); rect(1230, -540, 1402, -458, 3, c=True); box(1236, -534, 1396, -464, w=.2, col=WHI)
+TRK = (1318, -604)
+def oval(r, h=42.2):
+    a = [(TRK[0] + s * h + s * r * math.sin(t), TRK[1] - r * s * math.cos(t)) for s in (1, -1) for t in np.linspace(0, math.pi, 15)]
+    return a + [a[0]]
+strip(oval(40.5), 4.6, 0, tone=.5)
+for r in np.linspace(36.6, 44.4, 7): line(oval(r), .1, WHI)
+line(oval(40.5), 7.9, RED)
 
 # ---------- taxi lines ----------
 taxi = []
@@ -162,7 +182,7 @@ for s in (-1, 1):
     tl([(725, s * 640), (740, s * 700), (740, s * 1061), (200, s * 1061)], 30)
     for t in (-1, 1): tl([(260, s * 1061), (200, s * 1061), (200, s * (1061 + t * 50))], 34)
 for b in PLAN['buildings']:
-    if b['model'].startswith('hangar'):
+    if b['model'].startswith('hangar') and b['door_at'][0] > 0:
         z = b['door_at'][1]; tl([(725, z), (764, z)]); [tl([(725, z + t * 26), (725, z), (755, z)], 20) for t in (-1, 1)]
 line([(262, -698), (262, 698)], .3, WHI); 
 for x in (744, 751): line([(x, -505), (x, 540)], .15, WHI, 1, 2.4)
@@ -205,6 +225,72 @@ for i in range(6):
     x, z = 365 + 76 * (i % 2), -550 + 90 * (i // 2) + 5
     p = [(x + 11 * math.cos(a), z + 11 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 33)]; line(p, .3); text('H', x, z, 4.5, 270, WHI); blot(x, z, 4, 2, .7)
     if i in (0, 1, 3, 4): prop('helicopter', x, z, 270); solid(x, z, 12, 4, 3); crew(x, z - 5, 2, 3)
+# ---------- west side: lines and parking ----------
+for x in (TB,): tl([(x, -1185), (x, 1185)])
+for z in WLINKS:
+    s = 1 if z > 0 else -1; tl([(-24, z), (R2 + 24, z)])
+    for t in (-1, 1): tl([(-1.2, z + t * 60), (-1.2, z), (-60, z)], 45); tl([(R2 + 1.2, z + t * 60), (R2 + 1.2, z), (R2 + 60, z)], 45)
+for z in (-1185, *WLINKS, 1185):
+    s = 1 if z > 0 else -1; tl([(R2 - 24, z), (TB, z)])
+    for t in ((-1, 1) if abs(z) < 1100 else (-s,)): tl([(R2 - 1.2, z + t * 60), (R2 - 1.2, z), (R2 - 60, z)], 45); tl([(-430, z), (TB, z), (TB, z + t * 50)], 30)
+for x, f, zs in ((-76, -1, WLINKS), (R2 + 76, 1, WLINKS), (R2 - 76, -1, [-1185, *WLINKS, 1185])):
+    for z in zs:
+        for i, o in enumerate((0, .6, 1.2, 1.8)): line([(x + f * o, z - 13), (x + f * o, z + 13)], .3, YEL, 1 if i < 2 else 0, 1.8)
+        for t in (-19, 19): prop('sign_hold', x + f * 2, z + t, 90)
+WL = (-580, -735)
+for x in WL: tl([(x, -620), (x, 620)])
+for z in WCROSS:
+    tl([(TB, z), (WL[0], z)]); tl([(WL[0], z), (WL[1], z)])
+    for t in (-1, 1): tl([(TB, z + t * 40), (TB, z), (TB - 40, z)], 30)
+for s in (-1, 1): tl([(WL[0], s * 600), (-611, s * 680), (-611, s * 1080), (TB, s * 1080)], 30)
+for b in PLAN['buildings']:
+    if b['model'].startswith('hangar') and b['door_at'][0] < 0:
+        z = b['door_at'][1]; tl([(WL[1], z), (-764, z)]); [tl([(WL[1], z + t * 26), (WL[1], z), (-756, z)], 16) for t in (-1, 1)]
+line([(-542, -638), (-542, 638)], .3, WHI)
+for x in (-748, -755): line([(x, -600), (x, 600)], .15, WHI, 1, 2.4)
+def stand(kind, x, z, no, half, nose, sx, sz, busy=.7):
+    # An aircraft of the fleet that looks east, with its own lead-in line and number
+    line(round_path([(WL[0], z + 16), (WL[0], z), (x + nose, z)], 13, 3), .25); line([(x + nose, z - 1.5), (x + nose, z + 1.5)], .3); text('%02d' % no, x + nose + 6, z + 3.4, 1.8, 270)
+    for t in (-1, 1): line([(x - 10, z + t * half), (x + 10, z + t * half)], .12, RED, 1, 2)
+    for o in (-6, 2): blot(x + o, z, 5, 2, rnd.uniform(.4, .9))
+    prop(kind, x, z, 90); solid(x, z, sx, 4.5, sz)
+    if rnd.random() < busy: service(x, z, 1) if half < 20 else crew(x + 20, z, 4, 6)
+no = 50
+for i in range(6):
+    if i != 3: stand('halberd', -655, 48 + i * 29, no + i, 14.5, 7, 17, 5)
+for i in range(6):
+    if i != 1: stand('mastiff', -655, 312 + i * 30, no + 10 + i, 15, 5, 14, 5)
+for i in range(5): stand('hornbill', -655, -170 + i * 28, no + 20 + i, 14, 3, 8, 3, .4)
+for i, k in enumerate(('transport', 'marmalade', 'transport')):
+    z = -500 + i * 110; tl([(WL[0], z + 40), (WL[0], z), (-650, z)], 28); text('T%d' % (i + 5), -632, z + 5, 3, 270); box(-694, z - 25, -636, z + 25, w=.15, col=RED, style=1, period=3)
+    prop(k, -664, z, 90); solid(-664, z, 32, 6, 5); crew(-640, z - 6, 4, 6); prop('fuel_truck', -664, z + 21, 90); solid(-664, z + 21, 8.6, 3, 2.6); prop('tug', -636, z + 4, 270); [prop('crate', -690 + j * 2.6, z - 19, 0) for j in range(6)]
+for i in range(4):
+    x, z = -700 + 60 * (i % 2), 540 + 60 * (i // 2)
+    line([(x + 11 * math.cos(a), z + 11 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 33)], .3); text('H', x, z, 4.5, 90, WHI); blot(x, z, 4, 2, .7)
+    if i != 2: prop('helicopter', x, z, 90); solid(x, z, 12, 4, 3); crew(x, z - 5, 2, 3)
+for i in range(3): prop('fire_truck', -742, -69 + i * 9, 90); solid(-742, -69 + i * 9, 9, 3.4, 2.8)
+for i in range(7): prop(('truck', 'jeep', 'fuel_truck')[i % 3], -746, 452 + i * 12, 90 + rnd.uniform(-3, 3))
+for i in range(5): prop('truck', -748, 296 + i * 26, 90)
+for r in range(3):
+    for c in range(7): prop('container_%s' % 'abc'[(r * c + c) % 3], -750 + c * 7.2, -618 + r * 9, 90); solid(-750 + c * 7.2, -618 + r * 9, 6.1, 2.6, 2.5)
+for i in range(30): prop('crate', -690 + (i % 10) * 2.7 + rnd.uniform(-.2, .2), -616 + (i // 10) * 2.9, rnd.uniform(-5, 5))
+for z in (-215, 214, 296, 508):
+    for i in range(-6, 7): prop('blast_wall', -655 + i * 3.1, z, 0)
+    solid(-655, z, 40, 3.2, 1.6)
+crew(-745, -150, 6, 7); crew(-745, 110, 6, 8); crew(-640, -200, 5, 9); crew(-742, 380, 5, 8)
+prop('windsock', -270, -1000); prop('windsock', -270, 1000)
+# Air defence: a launcher battery behind earth walls near each corner of the fence
+SITES = [(-800, -1650, 1), (-800, 1650, 1), (1350, -1650, -1), (1350, 1650, -1)]
+for x, z, f in SITES:
+    ex = -877 if f > 0 else 1437
+    strip([(ex, z), (x, z)], 3, 10, tone=.4); rect(x - 34, z - 34, x + 34, z + 34, 6, c=True, r=4)
+    out = -1 if z < 0 else 1
+    for i in range(4):
+        px_, pz = x + (i % 2 * 2 - 1) * 17, z + (i // 2 * 2 - 1) * 17; prop('launcher', px_, pz, (0 if z < 0 else 180) + (i * 17 % 30) - 15); solid(px_, pz, 6, 4, 6)
+    prop('radar_truck', x, z + out * 4, 90); solid(x, z + out * 4, 8, 6, 3); prop('generator', x + 5, z - out * 6, 20); prop('jeep', x - 8, z - out * 5, 70); prop('truck', x + f * 24, z - out * 2, 90)
+    for i in range(-2, 3):
+        prop('berm', x + i * 16, z + out * 45, 0); prop('berm', x - ex / abs(ex) * 45, z + i * 16, 90)
+    solid(x, z + out * 45, 80, 2.4, 5); solid(x - ex / abs(ex) * 45, z, 5, 2.4, 80); crew(x, z, 5, 11)
 # Cargo and vehicle yard in the north-east part of the apron.
 box(545, -580, 690, -330, w=.2, col=WHI)
 for r in range(4):
@@ -234,8 +320,8 @@ for i in range(5): prop('truck', 1250 + i * 26, 1060 + (-14 if i % 2 else 14), 9
 crew(790, -395, 5, 8); crew(985, -28, 6, 18); crew(1035, 163, 7, 14); crew(1476, 70, 2, 3); crew(765, 352, 5, 7); crew(601, -500, 7, 20)
 for x in (962, 970, 978): prop('flagpole', x, -36, 90)
 prop('windsock', -75, -1130); prop('windsock', -75, 1130); prop('windsock', 240, 0)
-prop('antenna', 1330, -760); prop('antenna', 1360, -800); prop('antenna', 1200, -420); prop('antenna', -420, 40)
-solids += [[1330, -760, 2, 60, 2, 0], [1360, -800, 2, 60, 2, 0], [1200, -420, 2, 60, 2, 0], [-420, 40, 2, 60, 2, 0]]
+prop('antenna', 1330, -760); prop('antenna', 1360, -800); prop('antenna', 1200, -420); prop('antenna', -830, 610)
+solids += [[1330, -760, 2, 60, 2, 0], [1360, -800, 2, 60, 2, 0], [1200, -420, 2, 60, 2, 0], [-830, 610, 2, 60, 2, 0]]
 prop('beacon', 1180, -365); solid(1180, -365, 2, 26, 2)
 
 # ---------- fence with a gate ----------
@@ -253,7 +339,7 @@ RWY = 0  # kinds: 0 runway edge, 1 threshold, 2 runway end, 3 centre line, 4 app
 for i in range(51):
     z = -1500 + i * 60
     for x in (-24.5, 24.5):
-        if all(abs(z - l) > 26 or x < 0 for l in LINKS): light(0, x, z); prop('lamp_edge', x, z)
+        if all(abs(z - l) > 26 for l in (LINKS if x > 0 else WLINKS)): light(0, x, z); prop('lamp_edge', x, z)
 for i in range(201): light(3, 0, -1500 + i * 15, .06)
 for s in (-1, 1):
     y = 0 if s > 0 else 180    # lights that greet a pilot flying -z at the south end
@@ -268,6 +354,26 @@ for s in (-1, 1):
     for i in range(-11, 12):
         if abs(i) > 1: light(4, i * 1.35, s * 1800, 1.1, y)
     for i in range(4): light(6, -s * (40 + i * 6), s * 1170, .6, y, i); prop("papi", -s * (40 + i * 6), s * 1170, y)
+# Runway 2 and taxiway B
+for i in range(41):
+    z = -R2L + i * 60
+    for x in (-24.5, 24.5):
+        if all(abs(z - l) > 26 for l in (WLINKS if x > 0 else [-1185, *WLINKS, 1185])): light(0, R2 + x, z); prop('lamp_edge', R2 + x, z)
+for i in range(161): light(3, R2, -R2L + i * 15, .06)
+for s in (-1, 1):
+    y = 0 if s > 0 else 180
+    for i in range(-7, 8): light(1, R2 + i * 3.2, s * (R2L + 3), .2, y); light(2, R2 + i * 3.2, s * (R2L + 1.5), .2, y + 180)
+    for i in range(1, 15):
+        z = s * (R2L + i * 30); h = .15 if i * 30 < 210 else .8 + .25 * (i - 7) ** .8
+        for o in (-1.6, -.8, 0, .8, 1.6): light(4, R2 + o, z, h, y)
+        if i * 30 >= 210: prop('approach_bar', R2, z, 0, round(h - 1, 2))
+    for i in range(4): light(6, R2 - s * (40 + i * 6), s * 890, .6, y, i); prop('papi', R2 - s * (40 + i * 6), s * 890, y)
+for x in (TB - 16, TB + 16):
+    for i in range(79):
+        z = -1170 + i * 30
+        if all(abs(z - c) > 28 for c in ([-1185, *WLINKS, 1185] if x > TB else [-1080, *WCROSS, 1080])): light(7, x, z); prop('lamp_taxi', x, z)
+for z in WLINKS:
+    for x in range(-280, -40, 24): [(light(7, x, z + t), prop('lamp_taxi', x, z + t)) for t in (-16.5, 16.5)]
 for x in (184, 216):
     cuts = LINKS if x < 200 else CROSS + [-1061, 1061]
     for i in range(101):
@@ -279,6 +385,7 @@ for s in (-1, 1):
     for x in range(250, 720, 30): [(light(7, x, s * 1061 + t), prop('lamp_taxi', x, s * 1061 + t)) for t in (-12.5, 12.5)]
     for z in range(715, 1040, 30): light(7, 727.5, s * z); prop('lamp_taxi', 727.5, s * z)
 masts = [(256, z, 90) for z in (-670, -450, -150, 150, 450, 670)] + [(766, z, 270) for z in (-660, -300, -122, 46, 214, 408, 640)]
+masts += [(-545, z, 270) for z in (-420, -140, 140, 420)] + [(-765, z, 90) for z in (-20, 560)]
 for x, z, y in masts:
     prop('mast', x, z, y); solid(x, z, 1.2, 25, 1.2); light(8, x, z, 24.6, y)
 STREET = []
@@ -297,6 +404,7 @@ for x, z, y in masts[::2]: light(9, x, z, 25.4)
 light(10, 1180, -365, 26.2)
 for sg, x, z, y in (('A', 180, -1450, 0), ('A', 180, 700, 180), ('A', 180, -700, 0)): prop('sign_taxi', x, z, y)
 for z in range(-1200, 1201, 300): prop('sign_dist', 38, z + 40, 0)
+for z in range(-900, 901, 300): prop('sign_dist', R2 + 38, z + 40, 0)
 
 # ---------- driving routes ----------
 routes = [
@@ -305,7 +413,18 @@ routes = [
   {'kind': 'jeep', 'speed': 14, 'count': 3, 'gap': 900, 'pts': [(x, z) for x, z in per]},
   {'kind': 'car', 'speed': 12, 'count': 3, 'gap': 260, 'pts': round_path([(1098, -500), (878, -500), (878, 320), (1098, 320)], 9, 2, True)},
   {'kind': 'truck', 'speed': 11, 'count': 2, 'gap': 500, 'pts': round_path([(1102, -228), (1102, 1058), (1098, 1058), (1098, 62), (882, 62), (882, -228)], 3, 1, True)},
+  {'kind': 'jet', 'speed': 7.5, 'count': 1, 'gap': 0, 'pts': round_path([(TB, -560), (TB, 560), (WL[0], 560), (WL[0], -560)], 26, 4, True)},
+  {'kind': 'truck', 'speed': 10, 'count': 2, 'gap': 620, 'pts': round_path([(-751, -600), (-751, 610), (-762, 610), (-762, 622), (-560, 622), (-560, -600)], 5, 2, True)},
+  {'kind': 'jeep', 'speed': 9, 'count': 2, 'gap': 300, 'pts': round_path([(1098, -500), (1212, -500), (1212, -668), (1216, -668), (1216, -496), (1102, -496), (1102, -234), (1098, -234)], 3, 1, True)},
 ]
+# People who walk or run in step: kind of step, metres per second, rows, columns, path
+squads = [
+  {'speed': 1.45, 'rows': 8, 'cols': 3, 'gap': [1.5, 1.05], 'pts': round_path([(1246, -524), (1386, -524), (1386, -474), (1246, -474)], 9, 1, True)},
+  {'speed': 1.45, 'rows': 6, 'cols': 3, 'gap': [1.5, 1.05], 'at': 190, 'pts': round_path([(1246, -524), (1386, -524), (1386, -474), (1246, -474)], 9, 1, True)},
+  {'speed': 3.6, 'rows': 7, 'cols': 1, 'gap': [2.6, 1], 'pts': oval(38.5)[:-1]}, {'speed': 4.3, 'rows': 3, 'cols': 1, 'gap': [3.4, 1], 'at': 150, 'pts': oval(41)[:-1]},
+  {'speed': 3.2, 'rows': 8, 'cols': 2, 'gap': [1.7, 1.2], 'pts': round_path([(-752, 20), (-752, 270), (-745, 270), (-745, 20)], 3, 1, True)},
+]
+for r in squads: r['pts'] = [[round(float(p[0]), 2), round(float(p[1]), 2)] for p in r['pts']]
 for r in routes[1:2]: wear(r['pts'], 2.5, .4)
 
 # ---------- write ----------
@@ -329,6 +448,6 @@ for r in routes: r['pts'] = [[round(p[0], 2), round(p[1], 2)] for p in r['pts']]
 for lx, lz in STREET: blot(lx, lz, 8, 3, .9)
 (np.clip(zone, 0, 1) * 255 + .5).astype(np.uint8).tofile(os.path.join(D, 'raw', 'zones.rgba'))
 T = 40.0; tw, th = int(W * PX / T), int(H * PX / T); t = paved[:th * 32, :tw * 32].reshape(th, 32, tw, 32).min((1, 3)); tiles = [[X0 + int(i) * T, Z0 + int(j) * T] for j, i in zip(*np.nonzero(t < .8))]
-json.dump({'tiles': tiles, 'map': {'w': W, 'h': H, 'px': PX, 'x0': X0, 'z0': Z0, 'range': R_MAX, 'cw': cw, 'ch': ch, 'rows': rows, 'cell': C}, 'props': props, 'lights': lights, 'solids': solids, 'routes': routes,
+json.dump({'tiles': tiles, 'map': {'w': W, 'h': H, 'px': PX, 'x0': X0, 'z0': Z0, 'range': R_MAX, 'cw': cw, 'ch': ch, 'rows': rows, 'cell': C}, 'props': props, 'lights': lights, 'solids': solids, 'routes': routes, 'squads': squads,
   'masts': masts, 'street': STREET}, open(os.path.join(D, 'layout.json'), 'w'))
 print('segments', len(segs), 'in cells', len(data), 'worst', worst, 'lights', len(lights), 'props', {k: len(v) for k, v in props.items()})

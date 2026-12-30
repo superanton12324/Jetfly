@@ -1,5 +1,5 @@
 extends Node3D
-## The eighteen places: builds them, moves them when someone is near, and tells when one is found.
+## The twenty-one places: builds them, moves them when someone is near, and tells when one is found.
 ## Nothing here is solid. Each place has an arrow to the next one.
 signal found(id: StringName)
 
@@ -663,6 +663,64 @@ static func dandelion() -> ArrayMesh:
 	for a in 2: s.box(Vector3(0, 0, -4.55), Vector3(0.22, 3.0, 0.07), WOOD, 1.0, Basis(Vector3.BACK, PI * 0.5 * a + 0.3))
 	s.ball(Vector3(0, -0.9, -3.1), Vector3.ONE * 0.22, Color(1.0, 0.8, 0.45, 0.5), 6)
 	return s.mesh()
+
+## A rubber duck of 34 metres, moored in the harbour. It bobs and turns slowly.
+func _duck(n: Node3D) -> void:
+	var s := Shape.new(); s.rough = 0.32
+	var body := Color(0.86, 0.50, 0.015); var beak := Color(0.78, 0.16, 0.02)
+	s.ball(Vector3(0, 6.5, 2), Vector3(13, 9.5, 17), body, 30)
+	s.ball(Vector3(0, 11.5, 16.5), Vector3(5, 6, 6), body, 18)
+	for x: float in [-1.0, 1.0]:
+		s.ball(Vector3(11.5 * x, 8.5, 4), Vector3(3.2, 5.2, 9.5), body * 0.94, 18)
+		s.ball(Vector3(3.9 * x, 25.6, -14.6), Vector3(1.5, 2.1, 1.1), Color(0.75, 0.74, 0.70), 12)
+		s.ball(Vector3(4.2 * x, 25.6, -15.4), Vector3(0.8, 1.2, 0.7), Color(0.015, 0.015, 0.02), 10)
+	s.ball(Vector3(0, 23.5, -7.5), Vector3(9, 9, 9), body, 26)
+	s.ball(Vector3(0, 22.0, -17.5), Vector3(4.6, 1.3, 4.2), beak, 18); s.ball(Vector3(0, 20.2, -16.6), Vector3(3.8, 1.0, 3.4), beak * 0.8, 16)
+	# An inspector needs a cap
+	s.lathe(Vector3(0, 31.0, -7.5), [[6.6, 0], [6.6, 3.0], [8.6, 4.6], [8.2, 5.6], [0, 6.4]], NAVY, 28)
+	s.box(Vector3(0, 31.6, -14.6), Vector3(8.4, 0.5, 4.2), Color(0.02, 0.02, 0.025)); s.ball(Vector3(0, 34.2, -14.6), Vector3(1.1, 1.3, 0.5), BRASS, 10)
+	var g := _put(n, s.mesh(), paint, 9000.0)
+	var l := lamp(n, Vector3(0, 39.5, -7.5), 7.0, Color(1.0, 0.75, 0.3))
+	l.visible = false
+	places[&"duck"].move = func(_dt: float) -> void:
+		l.visible = dark
+		g.transform = Transform3D(Basis(Vector3.UP, 0.5 * sin(_t * 0.07)) * Basis(Vector3.BACK, 0.045 * sin(_t * 0.6)) * Basis(Vector3.RIGHT, 0.035 * sin(_t * 0.47)), Vector3(0, 0.5 * sin(_t * 0.6), 0))
+
+## A paper moon on a string over the park, lit from inside after dark.
+func _moon(n: Node3D) -> void:
+	var s := Shape.new(); s.rough = 0.9
+	s.rod(Vector3.ZERO, Vector3(0, 116, 0), 0.22, PAPER * 0.7)
+	s.box(Vector3(0, 2, 0), Vector3(7, 4, 7), WOOD); s.box(Vector3(0, 4.6, 0), Vector3(5, 1.2, 5), YELLOW)
+	for k in 8:
+		var a := k * TAU / 8.0; s.rod(Vector3(0, 116, 0), Vector3(cos(a) * 11, 119, sin(a) * 11), 0.14, WOOD)
+	_put(n, s.mesh(), paint, 5000.0)
+	var day := Shape.new(); day.rough = 0.95; day.ball(Vector3(0, 140, 0), Vector3.ONE * 24.0, Color(0.74, 0.70, 0.58), 40)
+	for i in 6:      # patches of envelopes: the craters
+		var d := Vector3(sin(i * 2.1), cos(i * 1.7) * 0.8, cos(i * 2.1)).normalized()
+		day.ball(Vector3(0, 140, 0) + d * 23.2, Vector3.ONE * (2.4 + i % 3), Color(0.60, 0.56, 0.46), 10)
+	var night := Shape.new(); night.rough = 0.95; night.ball(Vector3(0, 140, 0), Vector3.ONE * 24.0, Color(1.0, 0.86, 0.55, 0.45), 40)
+	var a := _put(n, day.mesh(), paint, 12000.0); var b := _put(n, night.mesh(), paint, 16000.0)
+	var halo := lamp(n, Vector3(0, 140, 0), 120.0, Color(1.0, 0.85, 0.55), 0.0, 0.5)
+	var l := light(n, Vector3(0, 108, 0), 170.0, 3.0, Color(1.0, 0.88, 0.62))
+	places[&"moon"].move = func(_dt: float) -> void:
+		a.visible = not dark; b.visible = dark; halo.visible = dark; l.visible = dark
+
+## Suitcases as big as houses, stacked beside the runway of the city.
+func _suitcases(n: Node3D) -> void:
+	var s := Shape.new(); s.rough = 0.62
+	var cols := [Color(0.05, 0.13, 0.30), Color(0.40, 0.07, 0.04), Color(0.32, 0.19, 0.08), Color(0.06, 0.24, 0.16), Color(0.62, 0.40, 0.05), Color(0.30, 0.10, 0.24)]
+	var put := [[-24, 0, 5, 34, 11, 22, 0.1], [14, 0, -4, 30, 13, 22, -0.25], [-20, 11, 4, 30, 9, 20, -0.15], [12, 13, -3, 32, 10, 21, 0.2], [-6, 23, 1, 36, 9, 22, 0.05], [-2, 32, 0, 24, 8, 16, 0.5], [0, 40, 0, 15, 6, 10, -0.3], [44, 0, 14, 26, 9, 18, 0.8], [-54, 0, -12, 22, 8, 16, -0.7]]
+	for i in put.size():
+		var p: Array = put[i]; var c: Color = cols[i % cols.size()]; var t := Basis(Vector3.UP, p[6]); var m := Vector3(p[0], p[1] + p[4] * 0.5, p[2])
+		s.box(m, Vector3(p[3], p[4] - 0.3, p[5]), c, 1.0, t)
+		s.box(m, Vector3(p[3] + 0.5, 0.5, p[5] + 0.5), BRASS, 1.0, t)
+		for x: float in [-0.3, 0.3]: s.box(m + t * Vector3(p[3] * x, 0, 0), Vector3(1.6, p[4] + 0.1, p[5] + 0.4), WOOD * 0.6, 1.0, t)
+		for z: float in [-1.0, 1.0]:
+			s.box(m + t * Vector3(0, p[4] * 0.16, z * (p[5] * 0.5 + 0.8)), Vector3(6, 0.9, 1.4), WOOD * 0.5, 1.0, t)
+			s.box(m + t * Vector3(p[3] * 0.40, -p[4] * 0.2, z * (p[5] * 0.5 + 0.12)), Vector3(3.4, 2.4, 0.2), PAPER, 1.0, t)
+	_put(n, s.mesh(), paint, 7000.0)
+	var l := light(n, Vector3(0, 30, 34), 80.0, 2.0)
+	places[&"suitcases"].move = func(_dt: float) -> void: l.visible = dark
 
 func _last_stop(n: Node3D) -> void:
 	var s := Shape.new()
