@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://airbase/buildings/buildings.gd" id="1"]
+
+[node name="Buildings" type="Node3D"]
+script = ExtResource("1")
+
+[node name="HeroHangarJet" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 787, 40.05, 0)
+
+[node name="HeroHangarCam" type="Marker3D" parent="."]
+transform = Transform3D(0.5736, 0.0572, -0.8172, 0, 0.99756, 0.0698, 0.8192, -0.04, 0.5722, 772, 42.3, 13)

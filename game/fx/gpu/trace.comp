@@ -1,0 +1,188 @@
+// Our own rays at half size. Diffuse rays through the depth buffer give contact shade and bounced light;
+// mirror rays for the jet and wet ground go through the terrain height map, then the sky.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, rgba16f) uniform writeonly image2D gi_out;      // rgb bounced light, a open share
+layout(set = 1, binding = 1, rgba16f) uniform writeonly image2D mirror_out;  // rgb to add, a distance
+layout(set = 1, binding = 2) uniform texture2D depth;
+layout(set = 1, binding = 3) uniform texture2D solid;
+layout(set = 1, binding = 4) uniform texture2D motion;
+layout(set = 1, binding = 5) uniform texture2D color;
+layout(set = 1, binding = 6) uniform texture2D old_gi;
+layout(set = 1, binding = 7) uniform texture2D old_z;
+layout(set = 1, binding = 8) uniform texture2D height;
+layout(set = 1, binding = 9) uniform texture2D height_max;
+layout(set = 1, binding = 10) uniform texture2D biome_a;
+layout(set = 1, binding = 11) uniform texture2D biome_b;
+layout(set = 1, binding = 12) uniform texture2D sun_vis;
+layout(set = 1, binding = 13) uniform texture2D pano;
+layout(set = 1, binding = 14) uniform texture2D normals;
+layout(set = 1, binding = 15) uniform texture2D ssr;
+layout(set = 1, binding = 16) uniform texture2D old_mirror;
+#define RT P.more[5]      // x diffuse rays, y steps, z mirror rays on, w normal buffer present
+#define SUN P.more[6]     // xyz towards the light, w terrain size
+#define SUNC P.more[7]    // rgb sunlight, w wetness
+#define JET0 P.more[8]    // rows of world -> jet space, for the box around the jet
+#define JET1 P.more[9]
+#define JET2 P.more[10]
+#define BOXES P.more[11]  // x number of rooms with their own reflection probe
+vec2 world_uv(vec2 xz) { return xz / SUN.w + 0.5; }
+float ground(vec2 xz) { return textureLod(sampler2D(height, LINEAR), world_uv(xz), 0.0).r; }
+vec3 sky(vec3 d) {
+	float e = asin(clamp(d.y, -1.0, 1.0)) / (0.5 * PI);
+	return textureLod(sampler2D(pano, LINEAR), vec2(atan(d.x, -d.z) / (2.0 * PI) + 0.5, 0.5 - 0.5 * sign(e) * sqrt(abs(e))), 0.0).rgb;
+}
+vec3 open_sky() { return sky(vec3(0.0, 1.0, 0.0)) * 0.6 + sky(normalize(vec3(-SUN.x, 0.35, -SUN.z))) * 0.4; }
+float dist_at(ivec2 p) { float d = texelFetch(sampler2D(depth, NEAREST), clamp(p, ivec2(0), ivec2(P.size.xy) - 1), 0).r; return d <= 0.0 ? 1e5 : view_depth(d); }
+vec3 pos_at(ivec2 p) { return cam_ray((vec2(p) + 0.5) * P.size.zw) * dist_at(p); }
+// Normal from the depth, always from the smoother side so that edges stay clean.
+vec3 depth_normal(ivec2 p, vec3 c, float z) {
+	vec3 l = pos_at(p - ivec2(1, 0)), r = pos_at(p + ivec2(1, 0)), u = pos_at(p - ivec2(0, 1)), d = pos_at(p + ivec2(0, 1));
+	vec3 x = dot(r - c, r - c) < dot(c - l, c - l) ? r - c : c - l, y = dot(d - c, d - c) < dot(c - u, c - u) ? d - c : c - u;
+	return normalize(cross(y, x));
+}
+// Ray against the terrain; the pyramid of maximum heights skips empty air. -1 = no hit.
+float trace_ground(vec3 ro, vec3 rd, int steps) {
+	float t = 2.0, prev = 0.0; int m = 3;
+	vec2 inv = 1.0 / (rd.xz + vec2(rd.x < 0.0 ? -1e-5 : 1e-5, rd.z < 0.0 ? -1e-5 : 1e-5));
+	for (int i = 0; i < steps; i++) {
+		vec3 p = ro + rd * t;
+		if (t > 30000.0 || (p.y > 2620.0 && rd.y > 0.0)) return -1.0;
+		vec2 uv = world_uv(p.xz);
+		if (max(abs(uv.x - 0.5), abs(uv.y - 0.5)) > 0.5) return -1.0;
+		if (p.y > textureLod(sampler2D(height_max, NEAREST), uv, float(m)).r) {
+			float cell = 32.0 * float(1 << m);
+			vec2 e = (step(vec2(0.0), rd.xz) - fract((p.xz + 0.5 * SUN.w) / cell)) * cell * inv;
+			prev = t; t += min(e.x, e.y) + 0.3 + t * 0.0005; m = min(m + 1, 7);
+		} else if (m > 0) m--;
+		else {
+			float d = p.y - ground(p.xz);
+			if (d < 0.0) {
+				float a = prev, b = t;
+				for (int k = 0; k < 4; k++) { float h = 0.5 * (a + b); vec3 q = ro + rd * h; if (q.y < ground(q.xz)) b = h; else a = h; }
+				return b;
+			}
+			prev = t; t += max(d * 0.6, 5.0 + t * 0.012);
+		}
+	}
+	return -1.0;
+}
+// Same colours as the water module uses for ground outside the picture.
+vec3 ground_light(vec3 p, float t) {
+	float e = clamp(t * 0.01, 8.0, 60.0);
+	vec3 n = normalize(vec3(ground(p.xz - vec2(e, 0)) - ground(p.xz + vec2(e, 0)), 2.0 * e, ground(p.xz - vec2(0, e)) - ground(p.xz + vec2(0, e))));
+	vec2 uv = world_uv(p.xz);
+	vec4 a = textureLod(sampler2D(biome_a, LINEAR), uv, 0.0), b = textureLod(sampler2D(biome_b, LINEAR), uv, 0.0), s = textureLod(sampler2D(sun_vis, LINEAR), uv, 0.0);
+	vec3 soft = a.r * vec3(0.080, 0.100, 0.038) + a.g * vec3(0.080, 0.088, 0.040) + a.b * vec3(0.340, 0.260, 0.170) + a.a * vec3(0.300, 0.150, 0.090)
+		+ b.r * vec3(0.095, 0.110, 0.045) + b.g * vec3(0.060, 0.082, 0.032) + b.b * vec3(0.055, 0.062, 0.030) + b.a * vec3(0.140, 0.108, 0.056);
+	vec3 stone = (a.r + b.a) * vec3(0.125, 0.118, 0.105) + a.g * vec3(0.140, 0.136, 0.132) + a.b * vec3(0.200, 0.145, 0.105) + a.a * vec3(0.300, 0.135, 0.075)
+		+ b.r * vec3(0.330, 0.310, 0.270) + b.g * vec3(0.110) + b.b * vec3(0.050, 0.044, 0.042);
+	vec3 c = mix(soft, stone, smoothstep(0.80, 0.62, n.y));
+	c = mix(c, vec3(0.78, 0.81, 0.86), (a.g * smoothstep(1250.0, 1650.0, p.y) + b.g * smoothstep(950.0, 1250.0, p.y)) * smoothstep(0.5, 0.72, n.y));
+	float lit = smoothstep(0.0, 1.0, (s.r + 2.0) / max(s.r - s.g, 3.0));
+	return c * (SUNC.rgb * lit * max(dot(n, SUN.xyz), 0.0) + open_sky() * s.b);
+}
+// What a ray that leaves the picture sees, against what the engine already put there (the sky). a = distance, 0 = sky.
+vec4 far_ray(vec3 ro, vec3 rd) {
+	vec3 wo = ro + P.cam.xyz;
+	float t = trace_ground(wo, rd, 30), sea = rd.y < -1e-4 ? -wo.y / rd.y : -1.0;
+	vec3 c;
+	if (sea > 0.0 && (t < 0.0 || sea < t)) { t = sea; c = vec3(0.010, 0.032, 0.045) * open_sky() + 0.06 * sky(vec3(rd.x, -rd.y, rd.z)); }
+	else if (t > 0.0) c = ground_light(wo + rd * t, t);
+	else return vec4(0.0);
+	// Take the real picture where this point can be seen.
+	vec3 rel = ro + rd * t;
+	vec4 q = P.to_clip * vec4(rel, 1.0);
+	if (q.w > 1.0) {
+		vec2 uv = to_uv(q), e = min(uv, 1.0 - uv);
+		if (min(e.x, e.y) > 0.0) {
+			float z = dist_at(ivec2(uv * P.size.xy));
+			c = mix(c, min(textureLod(sampler2D(color, LINEAR), uv, 0.0).rgb, vec3(8.0)), smoothstep(0.12, 0.04, abs(z - q.w) / q.w) * smoothstep(0.0, 0.05, min(e.x, e.y)));
+		}
+	}
+	vec3 h = sky(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z)));
+	return vec4(mix(c, h, 1.0 - exp(-t / 22000.0)), t);
+}
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy), hs = imageSize(gi_out);
+	if (any(greaterThanEqual(id, hs))) return;
+	int f = int(P.moved.w);
+	ivec2 px = min(id * 2 + ivec2(f & 1, (f >> 1) & 1), ivec2(P.size.xy) - 1);
+	float d = texelFetch(sampler2D(depth, NEAREST), px, 0).r, z = d <= 0.0 ? 1e5 : view_depth(d), s = texelFetch(sampler2D(solid, NEAREST), px, 0).r;
+	vec4 gi = vec4(0.0, 0.0, 0.0, 1.0), mir = vec4(0.0);
+	bool open_ = d > 0.0 && abs(abs(s) - z) < 0.02 * z + 0.05;     // not water, not sky
+	if (open_ && z < 3000.0) {
+		vec2 uv = (vec2(px) + 0.5) * P.size.zw;
+		vec3 view = cam_ray(uv), p = view * z, v = normalize(view), n = depth_normal(px, p, z);
+		float rough = 0.36;
+		vec3 js = p + P.cam.xyz, jl = vec3(dot(JET0.xyz, js) + JET0.w, dot(JET1.xyz, js) + JET1.w, dot(JET2.xyz, js) + JET2.w);
+		bool jet = JET0.xyz != vec3(0.0) && all(lessThan(abs(jl), vec3(5.4, 3.2, 8.6)));
+		float r0 = ign(vec2(id), P.moved.w), r1 = ign(vec2(id) + 41.7, P.moved.w + 7.0);
+		if (z < 260.0 && RT.x > 0.0) {
+			float reach = clamp(z * 0.13, 0.25, 10.0), open_sum = 0.0; vec3 sum = vec3(0.0);
+			int rays = int(RT.x), steps = int(RT.y);
+			vec3 o = p + n * (0.004 * z + 0.01);
+			vec3 tx = normalize(abs(n.y) < 0.9 ? cross(n, vec3(0, 1, 0)) : cross(n, vec3(1, 0, 0))), ty = cross(n, tx);
+			for (int i = 0; i < rays; i++) {
+				float u = fract(r0 + float(i) * 0.7548777), a = 2.0 * PI * fract(r1 + float(i) * 0.5698403), sr = sqrt(u);
+				vec3 dir = tx * cos(a) * sr + ty * sin(a) * sr + n * sqrt(1.0 - u);
+				float hit = 0.0;
+				for (int k = 0; k < steps; k++) {
+					float t = (float(k) + 0.3 + 0.7 * fract(r1 + float(k) * 0.618)) / float(steps); t *= t;
+					vec3 q = o + dir * reach * t;
+					vec4 c = P.to_clip * vec4(q, 1.0);
+					if (c.w < P.lens.x) break;
+					vec2 quv = to_uv(c);
+					if (any(lessThan(quv, vec2(0.0))) || any(greaterThan(quv, vec2(1.0)))) break;
+					float gap = c.w - dist_at(ivec2(quv * P.size.xy));
+					if (gap > 0.002 * z + 0.004 && gap < reach * 0.7) {
+						hit = 1.0 - t * 0.65;
+						vec3 lc = textureLod(sampler2D(color, LINEAR), quv, 0.0).rgb;
+						sum += lc * min(1.0, 3.0 / max(lum(lc), 1e-3)) * hit;
+						break;
+					}
+				}
+				open_sum += 1.0 - hit;
+			}
+			gi = vec4(sum, open_sum) / float(rays);
+			gi.a = mix(gi.a, 1.0, smoothstep(140.0, 260.0, z)); gi.rgb *= 1.0 - smoothstep(140.0, 260.0, z);
+		}
+		if (RT.z > 0.0) {
+			bool room = false;
+			for (int i = 0; i < int(BOXES.x); i++) if (all(lessThan(abs(js - P.more[16 + i * 2].xyz), P.more[17 + i * 2].xyz))) room = true;
+			float share = 0.0, near = 0.0;
+			if (!room && jet) share = 1.0;
+			if (!room && RT.w > 0.5) {
+				vec4 nr = texelFetch(sampler2D(normals, NEAREST), px, 0);
+				rough = nr.a > 0.5 ? (1.0 - nr.a) / (127.0 / 255.0) : nr.a / (127.0 / 255.0);
+				vec3 vn = normalize(nr.xyz * 2.0 - 1.0);
+				n = normalize(normalize(P.ray_r.xyz) * vn.x + normalize(P.ray_u.xyz) * vn.y - normalize(cross(P.ray_u.xyz, P.ray_r.xyz)) * vn.z);
+				share = smoothstep(0.55, 0.25, rough);
+				near = clamp(texelFetch(sampler2D(ssr, NEAREST), px, 0).a, 0.0, 1.0);
+			}
+			if (share > 0.01) {
+				vec3 r = reflect(v, n);
+				float a = 6.2831853 * r0, k = rough * rough * 0.35 * sqrt(r1);
+				vec3 tx = normalize(abs(r.y) < 0.9 ? cross(r, vec3(0, 1, 0)) : cross(r, vec3(1, 0, 0)));
+				r = normalize(r + (tx * cos(a) + cross(r, tx) * sin(a)) * k);
+				if (dot(r, n) > 0.0) {
+					vec4 hit = far_ray(p, r);
+					float fr = 0.045 + (1.0 - rough) * 0.75 * pow(1.0 - clamp(dot(n, -v), 0.0, 1.0), 5.0);
+					if (jet) fr = max(fr, 0.09);
+					if (hit.a > 0.0) mir = vec4((hit.rgb - min(sky(r), vec3(6.0))) * fr * share * (1.0 - near), hit.a);
+				}
+			}
+		}
+		// Blend with the last frames where the same surface was seen.
+		vec2 vel = s < 0.0 ? -texelFetch(sampler2D(motion, NEAREST), px, 0).xy : camera_velocity(p);
+		vec2 was = uv - vel;
+		if (P.lens.z < 0.5 && all(greaterThan(was, vec2(0.0))) && all(lessThan(was, vec2(1.0)))) {
+			float oz = textureLod(sampler2D(old_z, NEAREST), was, 0.0).r;
+			float want = s < 0.0 ? z : z + dot(P.moved.xyz, normalize(cross(P.ray_u.xyz, P.ray_r.xyz)));
+			float keep = 0.90 * smoothstep(0.08, 0.03, abs(oz - want) / z);
+			gi = mix(gi, textureLod(sampler2D(old_gi, LINEAR), was, 0.0), keep);
+			mir = mix(mir, textureLod(sampler2D(old_mirror, LINEAR), was, 0.0), keep);
+		}
+	}
+	imageStore(gi_out, id, gi);
+	imageStore(mirror_out, id, mir);
+}

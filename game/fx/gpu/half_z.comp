@@ -1,0 +1,11 @@
+// Distance at half size for the next frame and for the filters, taken from the pixel the rays started at.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, r32f) uniform writeonly image2D dst;
+layout(set = 1, binding = 1) uniform texture2D depth;
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	if (any(greaterThanEqual(id, imageSize(dst)))) return;
+	int f = int(P.moved.w);
+	float d = texelFetch(sampler2D(depth, NEAREST), min(id * 2 + ivec2(f & 1, (f >> 1) & 1), ivec2(P.size.xy) - 1), 0).r;
+	imageStore(dst, id, vec4(d <= 0.0 ? 1e5 : view_depth(d)));
+}

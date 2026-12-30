@@ -1,0 +1,20 @@
+# Only the game's own sources and data go to GitHub; everything here can be rebuilt or is private.
+/*
+!/.gitignore
+!/README.md
+!/game/
+.DS_Store
+__pycache__/
+/game/.godot/
+/game/shots/
+/game/locks/
+/game/notes/
+/game/BRIEF.md
+/game/jet/build/work/
+/game/jet/build/out/
+*.npy
+*.blend1
+/game/world/base/
+/game/airbase/data/raw/
+/game/school/voice/raw/
+/game/airbase/buildings/tex/bld_*

@@ -1,0 +1,26 @@
+// Shared by all post-effect shaders. Put in front of them by fx_gpu.gd.
+layout(set = 0, binding = 0, std140) uniform Params {
+	vec4 cam;        // xyz metres, w time in seconds
+	vec4 moved;      // xyz camera travel since the last frame, w frame number 0..63
+	vec4 size;       // xy render size, zw one pixel
+	vec4 lens;       // x near, y far, z 1 on a camera cut, w height / width
+	vec4 ray_r;      // ray_f + ndc.x * ray_r + ndc.y * ray_u has depth 1
+	vec4 ray_u;
+	vec4 ray_f;
+	mat4 to_clip;    // camera-relative position to clip space, without jitter
+	mat4 to_prev;    // the same for the last frame (relative to the old camera)
+	vec4 more[64];   // meaning depends on the effect
+} P;
+layout(set = 0, binding = 1) uniform sampler LINEAR;
+layout(set = 0, binding = 2) uniform sampler NEAREST;
+#define PI 3.14159265
+vec3 cam_ray(vec2 uv) { return P.ray_f.xyz + P.ray_r.xyz * (uv.x * 2.0 - 1.0) + P.ray_u.xyz * (1.0 - uv.y * 2.0); }
+float view_depth(float d) { return 1.0 / (d * (P.lens.y - P.lens.x) / (P.lens.y * P.lens.x) + 1.0 / P.lens.y); }
+float ign(vec2 p, float f) { p += 5.588238 * f; return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec2 to_uv(vec4 c) { return vec2(0.5, 0.5) + vec2(0.5, -0.5) * c.xy / max(c.w, 1e-4); }
+// Screen movement of a fixed point since the last frame, in uv. rel = position relative to the camera.
+vec2 camera_velocity(vec3 rel) {
+	vec4 a = P.to_clip * vec4(rel, 1.0), b = P.to_prev * vec4(rel + P.moved.xyz, 1.0);
+	return b.w < 0.05 ? vec2(0.0) : to_uv(a) - to_uv(b);
+}

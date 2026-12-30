@@ -1,0 +1,17 @@
+// How much of the sun disc is free of terrain, jet and clouds. One texel, eased over time.
+layout(local_size_x = 1) in;
+layout(set = 1, binding = 0, rgba16f) uniform image2D dst;
+layout(set = 1, binding = 1) uniform texture2D depth;
+layout(set = 1, binding = 2) uniform texture2D veil;
+layout(push_constant) uniform Push { vec2 sun; float on; float ease; } Q;
+void main() {
+	float s = 0.0;
+	if (Q.on > 0.0) for (int i = 0; i < 24; i++) {
+		float a = float(i) * 2.399963, r = sqrt((float(i) + 0.5) / 24.0) * 0.011;
+		vec2 uv = Q.sun + vec2(cos(a) * P.lens.w, sin(a)) * r;
+		if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) continue;
+		if (textureLod(sampler2D(depth, NEAREST), uv, 0.0).r <= 0.0) s += textureLod(sampler2D(veil, LINEAR), uv, 0.0).a / 24.0;
+	}
+	float old = imageLoad(dst, ivec2(0)).r;
+	imageStore(dst, ivec2(0), vec4(P.lens.z > 0.5 ? s * Q.on : mix(old, s * Q.on, Q.ease)));
+}

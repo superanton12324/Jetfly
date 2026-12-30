@@ -1,0 +1,34 @@
+// Blends the new cloud picture with the moved picture of the last frame.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, rgba16f) uniform writeonly image2D dst;
+layout(set = 1, binding = 1) uniform texture2D now;
+layout(set = 1, binding = 2) uniform texture2D now_depth;
+layout(set = 1, binding = 3) uniform texture2D old;
+layout(set = 1, binding = 4) uniform texture2D old_depth;
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy), top = ivec2(P.size.zw) - 1;
+	vec4 c = texelFetch(sampler2D(now, LINEAR_CLAMP), id, 0), m1 = vec4(0.0), m2 = vec4(0.0);
+	float far = texelFetch(sampler2D(now_depth, LINEAR_CLAMP), id, 0).r, near = 1e6, n = 0.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		ivec2 q = clamp(id + ivec2(x, y), ivec2(0), top);
+		vec2 d = texelFetch(sampler2D(now_depth, LINEAR_CLAMP), q, 0).rg;
+		near = min(near, d.g);
+		// Rays that ended on something else say nothing about this one.
+		if (abs(log(max(d.r, 1.0) / max(far, 1.0))) > 0.4) continue;
+		vec4 s = texelFetch(sampler2D(now, LINEAR_CLAMP), q, 0);
+		m1 += s; m2 += s * s; n += 1.0;
+	}
+	m1 /= n; m2 = sqrt(max(m2 / n - m1 * m1, 0.0));
+	vec2 uv = (vec2(id) + 0.5) / P.size.zw;
+	vec3 r = normalize(cam_ray(uv)) * min(near, 60000.0);
+	vec4 q = P.to_prev * vec4(r + P.moved.xyz, 1.0);
+	vec2 pu = vec2(q.x, -q.y) / q.w * 0.5 + 0.5;
+	if (q.w > 0.0 && all(greaterThan(pu, vec2(0.0))) && all(lessThan(pu, vec2(1.0)))) {
+		float od = texelFetch(sampler2D(old_depth, LINEAR_CLAMP), clamp(ivec2(pu * P.size.zw), ivec2(0), top), 0).r;
+		if (abs(log(max(od, 1.0) / max(far, 1.0))) < 0.4) {
+			vec4 h = textureLod(sampler2D(old, LINEAR_CLAMP), pu, 0.0);
+			c = mix(c, clamp(h, m1 - m2 * 1.5 - 0.004, m1 + m2 * 1.5 + 0.004), P.march.w);
+		}
+	}
+	imageStore(dst, id, max(c, vec4(0.0)));
+}

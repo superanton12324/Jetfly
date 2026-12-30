@@ -1,0 +1,6 @@
+#!/bin/bash
+# limit <seconds> <command...>: stops the command if it runs too long.
+max=$1; shift
+"$@" & pid=$!
+( for ((i=0; i<max; i++)); do sleep 1; kill -0 $pid 2>/dev/null || exit; done; echo "limit: stopped after $max s"; kill $pid ) &
+wait $pid

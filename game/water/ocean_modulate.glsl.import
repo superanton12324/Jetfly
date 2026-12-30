@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://2e463p0dga3j"
+path="res://.godot/imported/ocean_modulate.glsl-2ec12ff859e2cd363bb99d6206300668.res"
+
+[deps]
+
+source_file="res://water/ocean_modulate.glsl"
+dest_files=["res://.godot/imported/ocean_modulate.glsl-2ec12ff859e2cd363bb99d6206300668.res"]
+
+[params]
+

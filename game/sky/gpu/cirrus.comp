@@ -1,0 +1,29 @@
+// High ice clouds, one tile of 65 km, made once. Every dense head lets ice fall that the wind draws out into a fading tail;
+// adding up the heads upwind of each point gives the fibres.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, r8) uniform writeonly image2D dst;
+layout(set = 1, binding = 1) uniform texture3D noise;
+#define NOISE(p) textureLod(sampler3D(noise, LINEAR_WRAP), p, 0.0)
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+vec2 flow(vec2 u) {
+	float t = 6.2831853;
+	float a = 0.55 + 0.34 * sin(t * (u.x + u.y) + 1.0) + 0.22 * sin(t * (2.0 * u.y - u.x) + 2.6) + 0.10 * sin(t * (3.0 * u.x + u.y));
+	return vec2(cos(a), sin(a));
+}
+float field(vec2 u) { return smoothstep(0.47, 0.66, NOISE(vec3(u, 0.63)).g * 0.6 + NOISE(vec3(u * 3.0, 0.1)).g * 0.4); }
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy), size = imageSize(dst);
+	vec2 u = (vec2(id) + 0.5) / vec2(size);
+	float s = 0.0, soft = 0.0, w = 0.0;
+	vec2 q = u;
+	for (int i = 0; i < 80; i++) {
+		float x = float(i) / 80.0, k = exp(-x * 2.6);
+		vec2 c = floor(fract(q) * vec2(size));
+		float head = NOISE(vec3(q * 9.0, 0.3)).r, f = field(q);
+		float seed = smoothstep(0.42, 0.85, head) * (0.35 + 1.3 * pow(hash(c), 3.0));
+		s += k * f * seed; soft += k * f; w += k;
+		q -= flow(q) * 1.4 / vec2(size);
+	}
+	s /= w; soft /= w;
+	imageStore(dst, id, vec4(clamp(s * 2.3 * (0.35 + 0.65 * smoothstep(0.05, 0.34, s)) + 0.07 * soft * soft, 0.0, 1.0)));
+}

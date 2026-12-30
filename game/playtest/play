@@ -1,0 +1,11 @@
+#!/bin/bash
+# playtest/play <parts, comma separated> [--pics] [--trace]     See NOTES.md
+# Uses its own home folder, so the player's settings, medals and ghosts are never touched.
+cd "$(dirname "$0")/.." || exit 1
+home=${PLAY_HOME:-${TMPDIR:-/tmp}/jetfly_playtest}
+mkdir -p "$home/Library/Application Support"
+p=$1; shift
+speed="--fixed-fps 30"; [ -n "$REAL" ] && speed=""
+HOME=$home RES=${RES:-640x360} tools/gd run res://playtest/playtest.tscn $speed -- --part="$p" "$@" > "$home/last.log" 2>&1
+grep -E '^(LOADED|---|ok|FAIL|LOG|DANISH|PLAYTEST|limit)|^ERROR:.*leaked|^    (frames|[0-9.]+ s)|^     (round|target|no target|roll-out)|Parse Error' "$home/last.log" | cut -c1-260
+echo "full log: $home/last.log"

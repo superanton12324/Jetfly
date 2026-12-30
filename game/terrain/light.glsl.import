@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bnqisy5cvyw3n"
+path="res://.godot/imported/light.glsl-0825197fab87507c00240d22bc4ec91c.res"
+
+[deps]
+
+source_file="res://terrain/light.glsl"
+dest_files=["res://.godot/imported/light.glsl-0825197fab87507c00240d22bc4ec91c.res"]
+
+[params]
+

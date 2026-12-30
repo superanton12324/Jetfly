@@ -1,0 +1,28 @@
+#!/bin/bash
+# Runs Godot and Blender for all agents through one queue, so the Mac is not overloaded.
+#   tools/gd import                          import new assets (alone)
+#   tools/gd run  <scene> [-- user args]     one job at a time (the owner uses the Mac)
+#   tools/gd perf <scene> [-- user args]     alone, for honest timings
+#   tools/gd script <file.gd> [-- args]      headless script, one job at a time (the owner uses the Mac)
+#   tools/gd blender <args...>               Blender in background, one job at a time (the owner uses the Mac)
+cd "$(dirname "$0")/.." || exit 1
+mode=$1; shift
+case $mode in
+	import) cmd=(godot --headless --path . --import); limit=400 ;;
+	run|perf) s=$1; shift; cmd=(godot --path . --resolution "${RES:-1600x900}" --position "${POS:-40,40}" "$s" "$@"); limit=150 ;;
+	script) s=$1; shift; cmd=(godot --headless --path . -s "$s" "$@"); limit=300 ;;
+	blender) cmd=(/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup "$@"); limit=580 ;;
+	*) echo "unknown mode $mode"; exit 2 ;;
+esac
+# File locks are released by the system when a job ends, also after a crash.
+if [ "$mode" = import ] || [ "$mode" = perf ]; then
+	exec lockf -k locks/gate lockf -k locks/a lockf -k locks/b tools/limit $limit "${cmd[@]}"
+fi
+while true; do
+	lockf -k locks/gate true
+	for slot in a; do
+		lockf -s -k -t 0 locks/$slot nice -n 15 tools/limit $((limit * 2)) "${cmd[@]}"; code=$?
+		[ $code -ne 75 ] && exit $code
+	done
+	sleep 0.4
+done

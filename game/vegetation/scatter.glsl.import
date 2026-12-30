@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://huijmvtpt2hj"
+path="res://.godot/imported/scatter.glsl-b550df079e5e9af0e21a53b367061f70.res"
+
+[deps]
+
+source_file="res://vegetation/scatter.glsl"
+dest_files=["res://.godot/imported/scatter.glsl-b550df079e5e9af0e21a53b367061f70.res"]
+
+[params]
+

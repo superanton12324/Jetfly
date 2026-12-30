@@ -1,0 +1,33 @@
+// Half size with a wide 13-tap filter. The first step tames single bright points.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, r11f_g11f_b10f) uniform writeonly image2D dst;
+layout(set = 1, binding = 1) uniform texture2D src;
+layout(push_constant) uniform Push { float first; float knee; float cap; float pad; } Q;
+vec2 e;
+vec4 tap(vec2 uv) {
+	vec3 c = textureLod(sampler2D(src, LINEAR), uv, 0.0).rgb;
+	if (Q.first < 0.5) return vec4(c, 1.0);
+	c = max(c, vec3(0.0)); c = mix(vec3(0.0), c, vec3(not(isnan(c))));
+	float l = lum(c);
+	c *= min(1.0, Q.cap / max(l, 1e-3));
+	return vec4(c, 1.0 / (1.0 + min(l, Q.cap)));
+}
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy), s = imageSize(dst);
+	if (any(greaterThanEqual(id, s))) return;
+	vec2 uv = (vec2(id) + 0.5) / vec2(s);
+	e = 1.0 / vec2(textureSize(sampler2D(src, LINEAR), 0));
+	vec4 m = vec4(0.0);
+	for (int i = 0; i < 4; i++) {
+		vec4 a = tap(uv + e * (vec2(i & 1, i >> 1) * 2.0 - 1.0));
+		m += vec4(a.rgb * a.a, a.a) * 0.125;
+	}
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec4 a = tap(uv + e * 2.0 * vec2(x, y));
+		float w = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0) / 32.0;
+		m += vec4(a.rgb * a.a, a.a) * w;
+	}
+	vec3 c = m.rgb / max(m.a, 1e-4);
+	if (Q.first > 0.5) { float l = lum(c); c *= smoothstep(0.0, Q.knee, l); }
+	imageStore(dst, id, vec4(c, 1.0));
+}

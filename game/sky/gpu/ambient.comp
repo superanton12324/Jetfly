@@ -1,0 +1,20 @@
+// Texel 0: mean sky light from above, 1: from low in the sky, 2: light thrown back by the ground.
+layout(local_size_x = 1) in;
+layout(set = 1, binding = 0, rgba16f) uniform writeonly image2D dst;
+layout(set = 1, binding = 1) uniform texture2D sky;
+layout(set = 1, binding = 2) uniform texture2D trans_lut;
+void main() {
+	vec3 a = vec3(0.0), b = vec3(0.0);
+	const int N = 64;
+	for (int i = 0; i < N; i++) {
+		float r = 6.2831853 * fract(0.618034 * float(i)), y = sqrt((float(i) + 0.5) / float(N)), c = sqrt(1.0 - y * y);
+		a += textureLod(sampler2D(sky, LINEAR_WRAP), sky_uv(vec3(cos(r) * c, y, sin(r) * c)), 0.0).rgb;
+		y = 0.02 + 0.2 * float(i) / float(N); c = sqrt(1.0 - y * y);
+		b += textureLod(sampler2D(sky, LINEAR_WRAP), sky_uv(vec3(cos(r) * c, y, sin(r) * c)), 0.0).rgb;
+	}
+	a /= float(N); b /= float(N);
+	vec3 s = P.key.w * textureLod(sampler2D(trans_lut, LINEAR_CLAMP), trans_uv(0.1, P.key.y), 0.0).rgb * above_ground(0.1, P.key.y) * max(P.key.y, 0.0) / PI;
+	imageStore(dst, ivec2(0), vec4(a, 1.0));
+	imageStore(dst, ivec2(1, 0), vec4(b, 1.0));
+	imageStore(dst, ivec2(2, 0), vec4((s * mix(1.0, 0.3, P.glow.w) + a) * P.air.w, 1.0));
+}

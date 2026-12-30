@@ -1,0 +1,73 @@
+// Haze volume in front of the camera: rgb light added, a share of the background left. Slices follow the square of the distance.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, rgba16f) uniform writeonly image3D dst;
+layout(set = 1, binding = 1) uniform texture2D trans_lut;
+layout(set = 1, binding = 2) uniform texture2D multi_lut;
+layout(set = 1, binding = 3) uniform texture2D height;
+layout(set = 1, binding = 4) uniform texture2D floor_map;
+layout(set = 1, binding = 5) uniform texture2D sun_vis;
+layout(set = 1, binding = 6) uniform texture2D cloud_shadow;
+layout(set = 1, binding = 7) uniform texture2D ambient;
+layout(set = 1, binding = 8) uniform texture3D noise;
+vec3 trans(float h, float mu) { return textureLod(sampler2D(trans_lut, LINEAR_CLAMP), trans_uv(h, mu), 0.0).rgb * above_ground(h, mu); }
+vec3 multi(float h, float mu) { return textureLod(sampler2D(multi_lut, LINEAR_CLAMP), vec2(mu * 0.5 + 0.5, sqrt(max(h, 0.0) / 99.0)), 0.0).rgb; }
+void main() {
+	ivec3 size = imageSize(dst);
+	vec3 d = normalize(cam_ray((vec2(gl_GlobalInvocationID.xy) + 0.5) / vec2(size.xy)));
+	float cs = dot(d, P.sun.xyz), cm = dot(d, P.moon.xyz);
+	vec2 pr = vec2(phase_ray(cs), phase_ray(cm)), pm = vec2(phase_haze(cs), phase_haze(cm));
+	float cloud_base = mix(P.layer_a.x, P.layer_b.x, P.layer_b.w), cloud_top = mix(P.layer_a.y, P.layer_b.y, P.layer_b.w);
+	float amb_shade = mix(1.0, 0.42, P.glow.w) * (1.0 - 0.45 * P.far.z);
+	vec3 grey = texelFetch(sampler2D(ambient, LINEAR_CLAMP), ivec2(0), 0).rgb;
+	float shut = smoothstep(0.35, 0.85, P.glow.w), early = P.more.x;
+	vec2 lean = P.more.zw * 0.02;      // falling rain leans with the wind
+	vec3 L = vec3(0.0), T = vec3(1.0);
+	float t0 = 0.0;
+	for (int i = 0; i < size.z; i++) {
+		float s = (float(i) + 0.5) / float(size.z), t1 = s * s * P.far.x, dt = (t1 - t0) * 0.001;
+		vec3 p = P.cam.xyz + d * mix(t0, t1, 0.5);
+		vec2 u = p.xz / P.far.w + 0.5;
+		float h = p.y * 0.001, g = textureLod(sampler2D(height, LINEAR_CLAMP), u, 0.0).r;
+		Medium m = medium(h);
+		float inside = 1.0 - smoothstep(0.44, 0.5, max(abs(u.x - 0.5), abs(u.y - 0.5)));
+		vec4 land = mix(vec4(0.0, 0.0, 0.0, 1.0), textureLod(sampler2D(floor_map, LINEAR_CLAMP), u, 0.0), inside);
+		float vf = land.r, up = max(p.y - vf, 0.0), agl = max(p.y - max(g, vf), 0.0);
+		float valley = P.lens.z * inside * exp(-up / P.lens.w) * (0.35 + 0.65 * smoothstep(5.0, 160.0, vf)) * (0.6 + 1.1 * land.g);
+		// Fog on lakes and wet meadows in the morning, thin mist over the jungle, haze over the sea.
+		valley += inside * land.g * early * 2.4 * exp(-up / 36.0);
+		valley += land.a * (0.010 * exp(-p.y / 350.0) + (0.05 + 0.95 * early) * smoothstep(8.0, 70.0, g) * smoothstep(280.0, 110.0, g) * exp(-agl / 55.0));
+		float sand = land.b * 0.030 * (1.0 - P.far.y) * exp(-up / 260.0) + land.b * early * 0.22 * exp(-up / 70.0);
+		float below = 1.0 - smoothstep(cloud_base - 100.0, cloud_top, p.y);
+		// Rain falls in curtains: dense ones with lighter air between. Under single big heaps only where the cloud is thick.
+		float rain = 0.0;
+		vec2 fall = p.xz - P.drift.xz + lean * max(cloud_base - p.y, 0.0);
+		if (P.far.y > 0.01) {
+			float veil = textureLod(sampler3D(noise, LINEAR_WRAP), vec3(fall / 15000.0, 0.4), 0.0).g;
+			rain = P.far.y * below * (0.010 + 0.14 * smoothstep(0.55, 0.66, veil) * smoothstep(1200.0, 6000.0, s * s * P.far.x));
+		}
+		if (P.more.y > 0.01) rain += P.more.y * below * 0.13 * smoothstep(0.17, 0.08, textureLod(sampler2D(cloud_shadow, LINEAR_WRAP), fall / 24576.0, 0.0).r);
+		float dust = valley + rain + sand;
+		m.mist += dust; m.ext += dust;
+		// Seen from under a closed cover the air between the clouds is as dark as the rest, or the horizon would glow.
+		below = mix(below, 1.0, closed_sky());
+		vec4 sv = textureLod(sampler2D(sun_vis, LINEAR_CLAMP), u, 0.0);
+		float lit = mix(1.0, smoothstep(0.0, 1.0, (max(p.y - g, 0.0) + sv.r + 2.0) / max(sv.r - sv.g, 3.0)), inside);
+		vec2 q = p.xz - P.drift.xz + P.key.xz / max(P.key.y, 0.07) * max(cloud_base - p.y, 0.0);
+		lit *= mix(1.0, textureLod(sampler2D(cloud_shadow, LINEAR_WRAP), q / 24576.0, 0.0).r, below);
+		vec3 sc = m.ray + m.mie + m.mist, S = vec3(0.0);
+		float amb = mix(1.0, amb_shade, below);
+		if (P.sun.w > 0.0) S += P.sun.w * ((m.ray * pr.x + (m.mie + m.mist) * pm.x) * trans(h, P.sun.y) * lit + sc * multi(h, P.sun.y) * amb);
+		if (P.moon.w > 0.0) S += P.moon.w * ((m.ray * pr.y + (m.mie + m.mist) * pm.y) * trans(h, P.moon.y) * lit + sc * multi(h, P.moon.y) * amb);
+		S += sc * P.glow.rgb;
+		// Thick mist is lit by the whole sky, which the bounce table does not know.
+		S += dust * grey * 0.6 * amb;
+		// Sand takes the blue out of the light it scatters; light under closed clouds has lost most of its colour.
+		S *= mix(vec3(1.0), vec3(1.06, 0.88, 0.66), 0.85 * sand / max(m.mist + m.mie + 0.3 * m.ray.g, 1e-5));
+		S = mix(S, dot(S, vec3(0.25, 0.6, 0.15)) * vec3(0.94, 1.0, 1.06), 0.7 * shut * below);
+		vec3 st = exp(-m.ext * dt);
+		L += T * (1.0 - st) / m.ext * S;
+		T *= st;
+		imageStore(dst, ivec3(gl_GlobalInvocationID.xy, i), vec4(L, dot(T, vec3(0.3333))));
+		t0 = t1;
+	}
+}

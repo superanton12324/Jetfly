@@ -1,0 +1,35 @@
+// Half the blur length of each pixel in render pixels, its distance, and the longest one of each tile.
+#define TILE 24
+layout(local_size_x = TILE, local_size_y = TILE) in;
+layout(set = 1, binding = 0, rgba16f) uniform writeonly image2D vel_out;
+layout(set = 1, binding = 1, rgba16f) uniform writeonly image2D tile_out;
+layout(set = 1, binding = 2) uniform texture2D depth;
+layout(set = 1, binding = 3) uniform texture2D motion;
+layout(set = 1, binding = 4) uniform texture2D solid;
+layout(push_constant) uniform Push { float shutter; float longest; float pad0; float pad1; } Q;
+shared uint best;
+shared uint vels[TILE * TILE];
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	uint k = gl_LocalInvocationIndex;
+	if (k == 0u) best = 0u;
+	barrier();
+	vec2 v = vec2(0.0);
+	if (id.x < int(P.size.x) && id.y < int(P.size.y)) {
+		float d = texelFetch(sampler2D(depth, NEAREST), id, 0).r;
+		float z = d <= 0.0 ? 60000.0 : min(view_depth(d), 60000.0);
+		float s = texelFetch(sampler2D(solid, NEAREST), id, 0).r;
+		if (s < 0.0 && abs(-s - z) < 0.02 * z + 0.05) v = -texelFetch(sampler2D(motion, NEAREST), id, 0).xy;
+		else v = camera_velocity(cam_ray((vec2(id) + 0.5) * P.size.zw) * (d <= 0.0 ? 1e6 : z));
+		v *= P.size.xy * Q.shutter * 0.5;
+		float l = length(v);
+		v *= min(1.0, Q.longest / max(l, 1e-3));
+		// Tiny movement stays sharp, so a steady jet and slow turns look clean.
+		v *= smoothstep(0.35, 1.2, l);
+		imageStore(vel_out, id, vec4(v, z, 0.0));
+	}
+	vels[k] = packHalf2x16(v);
+	atomicMax(best, (uint(length(v) * 1000.0) << 10) | k);
+	barrier();
+	if (k == 0u) imageStore(tile_out, ivec2(gl_WorkGroupID.xy), vec4(unpackHalf2x16(vels[best & 1023u]), 0.0, 0.0));
+}

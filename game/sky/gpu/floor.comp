@@ -1,0 +1,29 @@
+// Low resolution map of the country for the haze: r smooth height of the valley floor, g places where fog gathers,
+// b desert dust, a damp air of sea and jungle.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, rgba16f) uniform writeonly image2D dst;
+layout(set = 1, binding = 1) uniform texture2D height;
+layout(set = 1, binding = 2) uniform texture2D biome_a;
+layout(set = 1, binding = 3) uniform texture2D biome_b;
+layout(set = 1, binding = 4) uniform texture2D water;
+layout(set = 1, binding = 5) uniform texture2D land_b;
+#define AT(t, u) textureLod(sampler2D(t, LINEAR_CLAMP), u, 0.0)
+void main() {
+	vec2 uv = (vec2(gl_GlobalInvocationID.xy) + 0.5) / vec2(imageSize(dst));
+	float s = 0.0, w = 0.0, n = 0.0; vec3 r = vec3(0.0);
+	for (int y = -8; y <= 8; y++) for (int x = -8; x <= 8; x++) {
+		vec2 o = vec2(x, y) / 8.0;
+		float h0 = AT(height, uv + o * 1600.0 / P.far.w).r, h = max(h0, 0.0);
+		// Low ground counts most.
+		float k = exp(-dot(o, o) * 2.0) * exp(-h / 90.0) + 1e-12;
+		s += h * k; w += k;
+		vec2 v = uv + o * 700.0 / P.far.w;
+		vec4 a = AT(biome_a, v), b = AT(biome_b, v);
+		float wet = textureLod(sampler2D(water, LINEAR_CLAMP), v, 0.0).r;
+		float lake = wet > 1.0 ? 1.0 : 0.0, sea = wet > -900.0 && wet <= 1.0 ? 1.0 : 0.0;
+		float q = exp(-dot(o, o) * 2.0);
+		r += q * vec3(max(lake, 0.6 * AT(land_b, v).g), a.b + 0.45 * a.a, max(sea, max(b.b, 0.8 * b.r)));
+		n += q;
+	}
+	imageStore(dst, ivec2(gl_GlobalInvocationID.xy), vec4(s / w, clamp(r / n, 0.0, 1.0)));
+}

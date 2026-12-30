@@ -1,0 +1,36 @@
+// Lays the traced light over the picture at full render size.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, rgba16f) uniform image2D color;
+layout(set = 1, binding = 1) uniform texture2D gi;
+layout(set = 1, binding = 2) uniform texture2D mirror;
+layout(set = 1, binding = 3) uniform texture2D dist;
+layout(set = 1, binding = 4) uniform texture2D depth;
+layout(set = 1, binding = 5) uniform texture2D solid;
+layout(push_constant) uniform Push { float shade; float bounce; float mirror; float show; } Q;
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	if (id.x >= int(P.size.x) || id.y >= int(P.size.y)) return;
+	float d = texelFetch(sampler2D(depth, NEAREST), id, 0).r;
+	if (d <= 0.0) return;
+	float z = view_depth(d), s = abs(texelFetch(sampler2D(solid, NEAREST), id, 0).r);
+	if (z > 3000.0 || abs(s - z) > 0.02 * z + 0.05) return;
+	ivec2 top = textureSize(sampler2D(dist, NEAREST), 0) - 1;
+	vec2 p = (vec2(id) + 0.5) * 0.5 - 0.5, f = fract(p); ivec2 b = ivec2(floor(p));
+	vec4 g = vec4(0.0), m = vec4(0.0); float w = 0.0;
+	for (int i = 0; i < 4; i++) {
+		ivec2 o = ivec2(i & 1, i >> 1), q = clamp(b + o, ivec2(0), top);
+		float k = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y) + 0.02;
+		k *= exp(-abs(texelFetch(sampler2D(dist, NEAREST), q, 0).r - z) / (0.015 * z + 0.02)) + 1e-4;
+		g += texelFetch(sampler2D(gi, NEAREST), q, 0) * k; m += texelFetch(sampler2D(mirror, NEAREST), q, 0) * k; w += k;
+	}
+	g /= w; m /= w;
+	vec3 c = imageLoad(color, id).rgb, old = c;
+	float l = lum(c);
+	// Sunlit places get most of their light straight from the sun, so shade counts less there.
+	float ao = mix(1.0, pow(clamp(g.a, 0.0, 1.0), 1.7), Q.shade * (1.0 - 0.6 * smoothstep(0.5, 1.8, l)));
+	vec3 base = c / (l + 0.6);
+	c = c * ao + base * g.rgb * Q.bounce;
+	c = max(c + m.rgb * Q.mirror, c * 0.35);
+	if (Q.show > 0.5) c = Q.show < 1.5 ? vec3(g.a) : (Q.show < 2.5 ? g.rgb * 2.0 : abs(m.rgb) * 8.0);
+	imageStore(color, id, vec4(c, 1.0));
+}

@@ -1,0 +1,196 @@
+// Ray march through the cloud field. Compiled twice: for the camera picture and, with PANO, for the sky map.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, rgba16f) uniform writeonly image2D dst;
+#ifndef PANO
+layout(set = 1, binding = 1, rg32f) uniform writeonly image2D dst_depth;   // x how far the ray went, y mean distance of the cloud
+#endif
+layout(set = 1, binding = 2) uniform texture3D field_a;
+layout(set = 1, binding = 3) uniform texture3D field_b;
+layout(set = 1, binding = 4) uniform texture3D skip_a;
+layout(set = 1, binding = 5) uniform texture3D skip_b;
+layout(set = 1, binding = 6) uniform texture3D light_a;
+layout(set = 1, binding = 7) uniform texture3D light_b;
+layout(set = 1, binding = 8) uniform texture3D detail;
+layout(set = 1, binding = 9) uniform texture3D noise;
+layout(set = 1, binding = 10) uniform texture2D trans_lut;
+layout(set = 1, binding = 11) uniform texture2D sky;
+layout(set = 1, binding = 12) uniform texture2D ambient;
+layout(set = 1, binding = 13) uniform texture2D cirrus_map;
+#ifdef PANO
+layout(push_constant) uniform Push { int y0; int a; int b; int c; } Q;
+#else
+layout(set = 1, binding = 14) uniform texture2D depth;
+layout(set = 1, binding = 15) uniform texture3D haze;
+#endif
+const float TILE = 24576.0;
+#ifdef PANO
+const float STRIDE = 0.04;
+#else
+const float STRIDE = 0.0115;
+#endif
+#define T3(t, p) textureLod(sampler3D(t, LINEAR_WRAP), p, 0.0)
+
+vec3 trans(float h, float mu) { return textureLod(sampler2D(trans_lut, LINEAR_CLAMP), trans_uv(h, mu), 0.0).rgb * above_ground(h, mu); }
+vec3 to_field(vec3 p, vec4 layer) { return vec3((p.xz - P.drift.xz) / TILE, (p.y - layer.x) / (layer.y - layer.x)); }
+float pick(texture3D t, vec3 q) { return q.z < 0.0 || q.z > 1.0 ? 0.0 : T3(t, vec3(q.xy, clamp(q.z, 0.008, 0.992))).r; }
+
+float coarse(vec3 p, out float h) {
+	vec3 a = to_field(p, P.layer_a), b = to_field(p, P.layer_b);
+	h = mix(a.z, b.z, P.layer_b.w);
+	float d = 0.0;
+	if (P.layer_b.w < 1.0) d = pick(field_a, a) * (1.0 - P.layer_b.w);
+	if (P.layer_b.w > 0.0) d += pick(field_b, b) * P.layer_b.w;
+	return d;
+}
+float nearby(vec3 p) {
+	float d = 0.0;
+	if (P.layer_b.w < 1.0) d = pick(skip_a, to_field(p, P.layer_a));
+	if (P.layer_b.w > 0.0) d = max(d, pick(skip_b, to_field(p, P.layer_b)));
+	return d;
+}
+// Carves the fine detail out of the coarse shape. near > 0 adds a second, finer layer.
+float carve(float d0, vec3 p, float h, float near) {
+	vec3 q = vec3(p.x - P.drift.x, p.y - P.drift.y, p.z - P.drift.z);
+	vec2 n = T3(detail, q / 620.0).rg;
+	float e = mix(n.r, 1.0 - n.g, smoothstep(0.02, 0.3, h));
+	if (near > 0.0) {
+		vec2 f = T3(detail, q.zxy / 117.0).rg;
+		e = mix(e, e * 0.6 + 0.4 * (1.0 - f.g), near);
+	}
+	e *= P.march.z;
+	return clamp((d0 - e * (1.0 - 0.55 * d0)) / (1.0 - e), 0.0, 1.0);
+}
+vec2 light_depth(vec3 p) {
+	vec2 l = vec2(0.0);
+	if (P.layer_b.w < 1.0) { vec3 q = to_field(p, P.layer_a); q.z = clamp(q.z, 0.016, 0.984); l = T3(light_a, q).rg * (1.0 - P.layer_b.w); }
+	if (P.layer_b.w > 0.0) { vec3 q = to_field(p, P.layer_b); q.z = clamp(q.z, 0.016, 0.984); l += T3(light_b, q).rg * P.layer_b.w; }
+	return l;
+}
+vec3 key_tint() { return P.key.xyz == P.moon.xyz ? vec3(0.72, 0.88, 1.15) : vec3(1.0); }
+// Part of the ray (from, to) between two heights.
+vec2 slab(vec3 o, vec3 d, float lo, float hi) {
+	if (abs(d.y) < 1e-4) return o.y > lo && o.y < hi ? vec2(0.0, 1e6) : vec2(1.0, 0.0);
+	float a = (lo - o.y) / d.y, b = (hi - o.y) / d.y;
+	return vec2(max(min(a, b), 0.0), max(a, b));
+}
+// High ice clouds, see cirrus.comp. Fine fibres close by come from a second, smaller look at the same picture.
+float cirrus(vec2 p, float far) {
+	p -= P.drift.xz * 1.6;
+	float a = textureLod(sampler2D(cirrus_map, LINEAR_WRAP), p / 65536.0, 0.0).r;
+	float b = textureLod(sampler2D(cirrus_map, LINEAR_WRAP), p / 17000.0 + 0.3, 0.0).r;
+	return a * mix(0.55 + 1.6 * b, 1.0, smoothstep(15000.0, 45000.0, far));
+}
+
+void march(vec3 o, vec3 d, float tmax, float jitter, int steps, out vec4 res, out float mean_t) {
+	float c = dot(d, P.key.xyz);
+	// Three orders of scattering: each weaker, softer and reaching deeper.
+	vec3 ph = vec3(mix(phase_hg(c, 0.82), phase_hg(c, -0.15), 0.45) , mix(phase_hg(c, 0.5), phase_hg(c, -0.1), 0.5), 0.0796);
+	vec3 amb_top = texelFetch(sampler2D(ambient, LINEAR_CLAMP), ivec2(0, 0), 0).rgb;
+	vec3 amb_low = texelFetch(sampler2D(ambient, LINEAR_CLAMP), ivec2(2, 0), 0).rgb;
+	// Daylight that comes down through a whole cover has lost its blue, but more of it is left than a single heap lets through.
+	float shut = smoothstep(0.35, 0.85, P.glow.w);
+	amb_top = mix(amb_top, dot(amb_top, vec3(0.25, 0.6, 0.15)) * vec3(0.96, 1.0, 1.05), 0.85 * shut);
+	amb_low = mix(amb_low, dot(amb_low, vec3(0.25, 0.6, 0.15)) * vec3(0.96, 1.0, 1.05), 0.85 * shut);
+	float ext = mix(P.layer_a.z, P.layer_b.z, P.layer_b.w);
+	float lo = mix(P.layer_a.x, P.layer_b.x, step(1.0, P.layer_b.w)), hi = mix(P.layer_a.y, P.layer_b.y, step(1.0, P.layer_b.w));
+	if (P.layer_b.w > 0.0 && P.layer_b.w < 1.0) { lo = min(P.layer_a.x, P.layer_b.x); hi = max(P.layer_a.y, P.layer_b.y); }
+	vec3 L = vec3(0.0); float T = 1.0, ts = 0.0, ws = 0.0;
+
+	// High ice clouds: one thin sheet.
+	const float CH = 9000.0;
+	float tc = (CH - o.y) / (abs(d.y) < 1e-4 ? 1e-4 : d.y);
+	float ca = 0.0; vec3 cl = vec3(0.0);
+	if (P.layer_a.w > 0.0 && tc > 0.0 && tc < min(tmax, 160000.0)) {
+		float od = cirrus(o.xz + d.xz * tc, tc) * P.layer_a.w * 0.55 / max(abs(d.y), 0.12);
+		ca = (1.0 - exp(-od)) * exp(-tc / 70000.0) * smoothstep(0.0, 0.05, abs(d.y));
+		cl = P.key.w * key_tint() * trans(CH * 0.001, P.key.y) * (0.6 * phase_hg(c, 0.7) + 0.16) + amb_top * 0.6;
+	}
+	if (ca > 0.0 && o.y > CH) { L += cl * ca; T *= 1.0 - ca; ts += tc * ca; ws += ca; ca = 0.0; }
+
+	vec2 s = slab(o, d, lo, hi);
+	s.y = min(s.y, min(tmax, P.march.y));
+	if (s.y > s.x) {
+		vec3 sun = P.key.w * key_tint() * trans(mix(lo, hi, 0.6) * 0.001, P.key.y);
+		// From below, thin places in a thick storm cover must not glow.
+		sun *= 1.0 - 1.7 * P.far.z * closed_sky();
+		float t = s.x, prev_t = t;
+		bool found = false;
+		int dense = 0;
+		for (int i = 0; i < steps * 2 && dense < steps; i++) {
+			float ds = clamp(t * STRIDE, 14.0, 600.0);
+			if (i == 0) t += ds * jitter;
+			if (t >= s.y || T < 0.01) break;
+			vec3 p = o + d * t;
+			if (nearby(p) <= 0.0) { t += max(ds, 150.0 + 40.0 * jitter); continue; }
+			dense++;
+			float h, d0 = coarse(p, h);
+			if (d0 <= 0.004) { t += max(ds, 22.0); continue; }
+			float near = 1.0 - smoothstep(1200.0, 3500.0, t);
+			float dens = t > 24000.0 ? d0 * 0.6 : carve(d0, p, h, near);
+			if (dens > 0.0) {
+				dens = min(dens * 3.2, 1.0) * mix(0.55, 1.0, clamp(h * 2.0, 0.0, 1.0));
+				vec2 od = light_depth(p);
+#ifndef PANO
+				if (t < 9000.0) {
+					// The light volume is coarse, so close clouds get two short steps of their own.
+					float h2; vec3 p2 = p + P.key.xyz * 45.0;
+					float e = coarse(p2, h2);
+					if (e > 0.0) e = min(carve(e, p2, h2, 0.0) * 3.2, 1.0);
+					od.x += e * ext * 130.0 * (1.0 - smoothstep(6000.0, 9000.0, t));
+				}
+#endif
+				vec3 oct = exp(-od.x * vec3(1.0, 0.32, 0.07)) * vec3(1.0, 0.85, 0.46) * ph;
+				// Thin outer parts look darker away from the light.
+				float powder = mix(1.0 - 0.75 * exp(-dens * 5.0 - od.x * 1.5), 1.0, 0.5 + 0.5 * c);
+				vec3 S = sun * (oct.x + oct.y + oct.z) * 1.5 * powder;
+				S += amb_top * (0.13 + 0.16 * shut + 0.62 * exp(-od.y * 0.14)) * (1.0 - 0.45 * P.far.z);
+				S += amb_low * 0.26 * exp(-h * 3.5) * (1.0 - 0.7 * P.far.z);
+				if (P.flash.w > 0.0) { float r = distance(p, P.flash.xyz) / 900.0; S += vec3(0.75, 0.82, 1.0) * P.flash.w / (1.0 + r * r * r); }
+				float k = ext * dens, st = exp(-k * ds), a = T * (1.0 - st);
+				L += S * a; ts += t * a; ws += a;
+				T *= st;
+			}
+			t += ds;
+		}
+	}
+	if (ca > 0.0) { L += T * cl * ca; ts += tc * ca * T; ws += ca * T; T *= 1.0 - ca; }
+	mean_t = ws > 0.0005 ? ts / ws : 1e6;
+	T = T < 0.012 ? 0.0 : T;
+	res = vec4(L, T);
+}
+
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	vec4 c; float mt;
+#ifdef PANO
+	id.y += Q.y0;
+	vec3 d = sky_dir((vec2(id) + 0.5) / vec2(imageSize(dst)));
+	vec3 bg = textureLod(sampler2D(sky, LINEAR_WRAP), sky_uv(d), 0.0).rgb;
+	vec3 dull = dot(texelFetch(sampler2D(ambient, LINEAR_CLAMP), ivec2(0), 0).rgb, vec3(0.25, 0.6, 0.15)) * vec3(0.96, 1.0, 1.05) * mix(1.0, 0.42, P.glow.w) * (1.0 - 0.45 * P.far.z);
+	bg = mix(bg, dull, closed_sky() * gap_grey(d.y));
+	vec3 o = vec3(P.cam.x, clamp(P.cam.y, 50.0, 12000.0), P.cam.z);
+	float tg = d.y < 0.0 ? o.y / -d.y : 1e6;
+	march(o, d, tg, ign(vec2(id), 0.0), 48, c, mt);
+	float a = exp(-mt * dot(medium(o.y * 0.001 + d.y * mt * 0.0005).ext, vec3(0.3333)) * 0.001);
+	imageStore(dst, id, vec4(bg * c.a + c.rgb * a + bg * (1.0 - c.a) * (1.0 - a), 1.0));
+#else
+	vec2 uv = (vec2(id) + 0.5) / P.size.zw;
+	// The farthest of the covered pixels, so that clouds go on behind thin things in front.
+	ivec2 a = ivec2(uv * P.size.xy), top = ivec2(P.size.xy) - 1;
+	float z = 1.0;
+	for (int i = 0; i < 4; i++) z = min(z, texelFetch(sampler2D(depth, LINEAR_CLAMP), clamp(a - ivec2(i & 1, i >> 1), ivec2(0), top), 0).r);
+	vec3 r = cam_ray(uv);
+	float len = length(r), tmax = z <= 0.0 ? 1e7 : view_depth(z) * len;
+	march(P.cam.xyz, r / len, tmax, ign(vec2(id), P.drift.w), int(P.march.x), c, mt);
+	if (c.a < 0.9995) {
+		vec4 h = textureLod(sampler3D(haze, LINEAR_CLAMP), vec3(uv, sqrt(clamp(mt / P.far.x, 0.0, 1.0))), 0.0);
+		// Beyond the haze volume the clouds sink into the sky behind them.
+		float gone = 1.0 - exp(-max(mt - P.far.x * 0.6, 0.0) / (P.far.x * 0.4));
+		vec3 bg = textureLod(sampler2D(sky, LINEAR_WRAP), sky_uv(r / len), 0.0).rgb;
+		bg = mix(bg, haze_end(textureLod(sampler3D(haze, LINEAR_CLAMP), vec3(uv, 1.0), 0.0)), closed_sky() * gap_grey(r.y / len));
+		c.rgb = mix(c.rgb * h.a + h.rgb * (1.0 - c.a), bg * (1.0 - c.a), gone);
+	}
+	imageStore(dst, id, c);
+	imageStore(dst_depth, id, vec4(min(tmax, 1e6), mt, 0.0, 0.0));
+#endif
+}

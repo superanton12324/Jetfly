@@ -1,0 +1,1244 @@
+{
+ "ground_y": 40,
+ "notes": "Ground at y=40 and flat. The building builder makes everything inside the footprints, plus steps and signs at doors. The ground builder owns roads, aprons, parking, fences, vehicles, flag poles and free-standing light masts. Roads are suggestions that fit the buildings.",
+ "buildings": [
+  {
+   "name": "Hangar 1",
+   "model": "hangar_closed",
+   "center": [
+    791,
+    -252
+   ],
+   "size": [
+    58,
+    17,
+    50
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    762.0,
+    -252.0
+   ],
+   "note": "door plane x=762, clear door 40 x 11.5 m, plus an 8 m annex on the +Z side",
+   "number": 1,
+   "annex": 8
+  },
+  {
+   "name": "Hangar 2",
+   "model": "hangar_open",
+   "center": [
+    791,
+    -168
+   ],
+   "size": [
+    58,
+    17,
+    50
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    762.0,
+    -168.0
+   ],
+   "note": "door plane x=762, clear door 40 x 11.5 m, plus an 8 m annex on the +Z side",
+   "number": 2,
+   "annex": 8
+  },
+  {
+   "name": "Hangar 3",
+   "model": "hangar_half",
+   "center": [
+    791,
+    -84
+   ],
+   "size": [
+    58,
+    17,
+    50
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    762.0,
+    -84.0
+   ],
+   "note": "door plane x=762, clear door 40 x 11.5 m, plus an 8 m annex on the +Z side",
+   "number": 3,
+   "annex": 8
+  },
+  {
+   "name": "Hangar 4",
+   "model": "hangar_hero",
+   "center": [
+    791,
+    0
+   ],
+   "size": [
+    58,
+    17,
+    50
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    762.0,
+    0.0
+   ],
+   "note": "door plane x=762, clear door 40 x 11.5 m, plus an 8 m annex on the +Z side",
+   "number": 4,
+   "annex": 8
+  },
+  {
+   "name": "Hangar 5",
+   "model": "hangar_closed",
+   "center": [
+    791,
+    84
+   ],
+   "size": [
+    58,
+    17,
+    50
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    762.0,
+    84.0
+   ],
+   "note": "door plane x=762, clear door 40 x 11.5 m, plus an 8 m annex on the +Z side",
+   "number": 5,
+   "annex": 8
+  },
+  {
+   "name": "Hangar 6",
+   "model": "hangar_open",
+   "center": [
+    791,
+    168
+   ],
+   "size": [
+    58,
+    17,
+    50
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    762.0,
+    168.0
+   ],
+   "note": "door plane x=762, clear door 40 x 11.5 m, plus an 8 m annex on the +Z side",
+   "number": 6,
+   "annex": 8
+  },
+  {
+   "name": "Hangar 7",
+   "model": "hangar_closed",
+   "center": [
+    791,
+    252
+   ],
+   "size": [
+    58,
+    17,
+    50
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    762.0,
+    252.0
+   ],
+   "note": "door plane x=762, clear door 40 x 11.5 m, plus an 8 m annex on the +Z side",
+   "number": 7,
+   "annex": 8
+  },
+  {
+   "name": "Transporthangar",
+   "model": "hangar_big",
+   "center": [
+    805,
+    470
+   ],
+   "size": [
+    86,
+    24,
+    92
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    762.0,
+    470.0
+   ],
+   "note": "arched roof, doors closed"
+  },
+  {
+   "name": "Kontroltårn",
+   "model": "tower",
+   "center": [
+    800,
+    -335
+   ],
+   "size": [
+    18,
+    42,
+    18
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    791.0,
+    -335.0
+   ],
+   "note": "entrance -X"
+  },
+  {
+   "name": "Operationsbygning",
+   "model": "ops",
+   "center": [
+    812,
+    -420
+   ],
+   "size": [
+    22,
+    13,
+    84
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    801.0,
+    -420.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "Brandstation",
+   "model": "fire",
+   "center": [
+    794,
+    352
+   ],
+   "size": [
+    32,
+    9,
+    54
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    778.0,
+    352.0
+   ],
+   "note": "6 bays towards the apron, 20 m clear pavement in front please"
+  },
+  {
+   "name": "Shelter N1",
+   "model": "shelter",
+   "center": [
+    850,
+    -790
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 20,
+   "door_dir": [
+    -0.94,
+    0.342
+   ],
+   "door_side": "-X",
+   "door_at": [
+    831.2,
+    -783.2
+   ],
+   "note": "taxi in from the door side",
+   "number": 1
+  },
+  {
+   "name": "Shelter N2",
+   "model": "shelter_open",
+   "center": [
+    850,
+    -880
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 20,
+   "door_dir": [
+    -0.94,
+    0.342
+   ],
+   "door_side": "-X",
+   "door_at": [
+    831.2,
+    -873.2
+   ],
+   "note": "taxi in from the door side",
+   "number": 2
+  },
+  {
+   "name": "Shelter N3",
+   "model": "shelter",
+   "center": [
+    850,
+    -970
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 20,
+   "door_dir": [
+    -0.94,
+    0.342
+   ],
+   "door_side": "-X",
+   "door_at": [
+    831.2,
+    -963.2
+   ],
+   "note": "taxi in from the door side",
+   "number": 3
+  },
+  {
+   "name": "Shelter N4",
+   "model": "shelter",
+   "center": [
+    850,
+    -1060
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": 20,
+   "door_dir": [
+    -0.94,
+    0.342
+   ],
+   "door_side": "-X",
+   "door_at": [
+    831.2,
+    -1053.2
+   ],
+   "note": "taxi in from the door side",
+   "number": 4
+  },
+  {
+   "name": "Shelter S1",
+   "model": "shelter_open",
+   "center": [
+    850,
+    790
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": -20,
+   "door_dir": [
+    -0.94,
+    -0.342
+   ],
+   "door_side": "-X",
+   "door_at": [
+    831.2,
+    783.2
+   ],
+   "note": "taxi in from the door side",
+   "number": 5
+  },
+  {
+   "name": "Shelter S2",
+   "model": "shelter",
+   "center": [
+    850,
+    880
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": -20,
+   "door_dir": [
+    -0.94,
+    -0.342
+   ],
+   "door_side": "-X",
+   "door_at": [
+    831.2,
+    873.2
+   ],
+   "note": "taxi in from the door side",
+   "number": 6
+  },
+  {
+   "name": "Shelter S3",
+   "model": "shelter",
+   "center": [
+    850,
+    970
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": -20,
+   "door_dir": [
+    -0.94,
+    -0.342
+   ],
+   "door_side": "-X",
+   "door_at": [
+    831.2,
+    963.2
+   ],
+   "note": "taxi in from the door side",
+   "number": 7
+  },
+  {
+   "name": "Shelter S4",
+   "model": "shelter",
+   "center": [
+    850,
+    1060
+   ],
+   "size": [
+    40,
+    9.5,
+    27
+   ],
+   "yaw": -20,
+   "door_dir": [
+    -0.94,
+    -0.342
+   ],
+   "door_side": "-X",
+   "door_at": [
+    831.2,
+    1053.2
+   ],
+   "note": "taxi in from the door side",
+   "number": 8
+  },
+  {
+   "name": "Stabsbygning",
+   "model": "hq",
+   "center": [
+    985,
+    -55
+   ],
+   "size": [
+    20,
+    17,
+    72
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    985.0,
+    -45.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "Kantine",
+   "model": "canteen",
+   "center": [
+    985,
+    -165
+   ],
+   "size": [
+    30,
+    6.5,
+    52
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    985.0,
+    -150.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "Kaserne 1",
+   "model": "barracks",
+   "center": [
+    985,
+    -290
+   ],
+   "size": [
+    14,
+    13,
+    66
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    985.0,
+    -283.0
+   ],
+   "note": "",
+   "number": 1
+  },
+  {
+   "name": "Kaserne 2",
+   "model": "barracks",
+   "center": [
+    985,
+    -340
+   ],
+   "size": [
+    14,
+    13,
+    66
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    985.0,
+    -333.0
+   ],
+   "note": "",
+   "number": 2
+  },
+  {
+   "name": "Kaserne 3",
+   "model": "barracks",
+   "center": [
+    985,
+    -390
+   ],
+   "size": [
+    14,
+    13,
+    66
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    985.0,
+    -383.0
+   ],
+   "note": "",
+   "number": 3
+  },
+  {
+   "name": "Kaserne 4",
+   "model": "barracks",
+   "center": [
+    985,
+    -440
+   ],
+   "size": [
+    14,
+    13,
+    66
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    985.0,
+    -433.0
+   ],
+   "note": "",
+   "number": 4
+  },
+  {
+   "name": "Lager 1",
+   "model": "warehouse",
+   "center": [
+    935,
+    122
+   ],
+   "size": [
+    32,
+    10,
+    64
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    935.0,
+    138.0
+   ],
+   "note": "truck docks on the door side",
+   "number": 1
+  },
+  {
+   "name": "Lager 2",
+   "model": "warehouse",
+   "center": [
+    1035,
+    122
+   ],
+   "size": [
+    32,
+    10,
+    64
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    1035.0,
+    138.0
+   ],
+   "note": "truck docks on the door side",
+   "number": 2
+  },
+  {
+   "name": "Lager 3",
+   "model": "warehouse",
+   "center": [
+    935,
+    205
+   ],
+   "size": [
+    32,
+    10,
+    64
+   ],
+   "yaw": -90,
+   "door_dir": [
+    -0.0,
+    -1.0
+   ],
+   "door_side": "-Z",
+   "door_at": [
+    935.0,
+    189.0
+   ],
+   "note": "truck docks on the door side",
+   "number": 3
+  },
+  {
+   "name": "Lager 4",
+   "model": "warehouse",
+   "center": [
+    1035,
+    205
+   ],
+   "size": [
+    32,
+    10,
+    64
+   ],
+   "yaw": -90,
+   "door_dir": [
+    -0.0,
+    -1.0
+   ],
+   "door_side": "-Z",
+   "door_at": [
+    1035.0,
+    189.0
+   ],
+   "note": "truck docks on the door side",
+   "number": 4
+  },
+  {
+   "name": "Autoværksted",
+   "model": "workshop",
+   "center": [
+    985,
+    268
+   ],
+   "size": [
+    22,
+    8,
+    84
+   ],
+   "yaw": -90,
+   "door_dir": [
+    -0.0,
+    -1.0
+   ],
+   "door_side": "-Z",
+   "door_at": [
+    985.0,
+    257.0
+   ],
+   "note": "roller doors"
+  },
+  {
+   "name": "Kraftværk",
+   "model": "power",
+   "center": [
+    1300,
+    190
+   ],
+   "size": [
+    44,
+    12,
+    60
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    1278.0,
+    190.0
+   ],
+   "note": "own transformer yard on the +X half"
+  },
+  {
+   "name": "Vandtårn",
+   "model": "watertower",
+   "center": [
+    1180,
+    -330
+   ],
+   "size": [
+    16,
+    38,
+    16
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    1172.0,
+    -330.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "Brændstofdepot",
+   "model": "fuel",
+   "center": [
+    1245,
+    505
+   ],
+   "size": [
+    120,
+    15,
+    120
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    1185.0,
+    505.0
+   ],
+   "note": "own bund walls, pipes and truck loading rack on the door side; I pave inside the footprint"
+  },
+  {
+   "name": "Radarkuppel",
+   "model": "radome",
+   "center": [
+    1400,
+    -900
+   ],
+   "size": [
+    18,
+    36,
+    18
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    1391.0,
+    -900.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "Rundsøgningsradar",
+   "model": "radar",
+   "center": [
+    1290,
+    -860
+   ],
+   "size": [
+    14,
+    28,
+    14
+   ],
+   "yaw": 0,
+   "door_dir": [
+    -1.0,
+    0.0
+   ],
+   "door_side": "-X",
+   "door_at": [
+    1283.0,
+    -860.0
+   ],
+   "note": "rotating"
+  },
+  {
+   "name": "Ammunitionsbunker 1",
+   "model": "bunker",
+   "center": [
+    1220,
+    1000
+   ],
+   "size": [
+    34,
+    7,
+    34
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    1220.0,
+    1017.0
+   ],
+   "note": "earth covered, size includes the earth",
+   "number": 1
+  },
+  {
+   "name": "Ammunitionsbunker 2",
+   "model": "bunker",
+   "center": [
+    1300,
+    1000
+   ],
+   "size": [
+    34,
+    7,
+    34
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    1300.0,
+    1017.0
+   ],
+   "note": "earth covered, size includes the earth",
+   "number": 2
+  },
+  {
+   "name": "Ammunitionsbunker 3",
+   "model": "bunker",
+   "center": [
+    1380,
+    1000
+   ],
+   "size": [
+    34,
+    7,
+    34
+   ],
+   "yaw": 90,
+   "door_dir": [
+    -0.0,
+    1.0
+   ],
+   "door_side": "+Z",
+   "door_at": [
+    1380.0,
+    1017.0
+   ],
+   "note": "earth covered, size includes the earth",
+   "number": 3
+  },
+  {
+   "name": "Ammunitionsbunker 4",
+   "model": "bunker",
+   "center": [
+    1220,
+    1120
+   ],
+   "size": [
+    34,
+    7,
+    34
+   ],
+   "yaw": -90,
+   "door_dir": [
+    -0.0,
+    -1.0
+   ],
+   "door_side": "-Z",
+   "door_at": [
+    1220.0,
+    1103.0
+   ],
+   "note": "earth covered, size includes the earth",
+   "number": 4
+  },
+  {
+   "name": "Ammunitionsbunker 5",
+   "model": "bunker",
+   "center": [
+    1300,
+    1120
+   ],
+   "size": [
+    34,
+    7,
+    34
+   ],
+   "yaw": -90,
+   "door_dir": [
+    -0.0,
+    -1.0
+   ],
+   "door_side": "-Z",
+   "door_at": [
+    1300.0,
+    1103.0
+   ],
+   "note": "earth covered, size includes the earth",
+   "number": 5
+  },
+  {
+   "name": "Ammunitionsbunker 6",
+   "model": "bunker",
+   "center": [
+    1380,
+    1120
+   ],
+   "size": [
+    34,
+    7,
+    34
+   ],
+   "yaw": -90,
+   "door_dir": [
+    -0.0,
+    -1.0
+   ],
+   "door_side": "-Z",
+   "door_at": [
+    1380.0,
+    1103.0
+   ],
+   "note": "earth covered, size includes the earth",
+   "number": 6
+  },
+  {
+   "name": "Portbygning",
+   "model": "gate",
+   "center": [
+    1470,
+    60
+   ],
+   "size": [
+    22,
+    7,
+    34
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    1481.0,
+    60.0
+   ],
+   "note": "canopy across the gate road (z=60), booth on an island in the middle, lanes 5 m wide at z=54.5 and z=65.5, clear height 5 m; I make booth, canopy and barriers"
+  },
+  {
+   "name": "Glidebanehytte N",
+   "model": "navhut",
+   "center": [
+    -140,
+    -1180
+   ],
+   "size": [
+    4,
+    13,
+    6
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -138.0,
+    -1180.0
+   ],
+   "note": "glide slope hut and mast"
+  },
+  {
+   "name": "Glidebanehytte S",
+   "model": "navhut",
+   "center": [
+    -140,
+    1180
+   ],
+   "size": [
+    4,
+    13,
+    6
+   ],
+   "yaw": 180,
+   "door_dir": [
+    1.0,
+    0.0
+   ],
+   "door_side": "+X",
+   "door_at": [
+    -138.0,
+    1180.0
+   ],
+   "note": "glide slope hut and mast"
+  }
+ ],
+ "suggested_roads": [
+  {
+   "name": "Hangarvej",
+   "points": [
+    [
+     880,
+     -700
+    ],
+    [
+     880,
+     700
+    ]
+   ],
+   "width": 9
+  },
+  {
+   "name": "Østvej",
+   "points": [
+    [
+     1100,
+     -700
+    ],
+    [
+     1100,
+     1060
+    ]
+   ],
+   "width": 8
+  },
+  {
+   "name": "Portvej",
+   "points": [
+    [
+     880,
+     60
+    ],
+    [
+     1500,
+     60
+    ]
+   ],
+   "width": 10
+  },
+  {
+   "name": "Nordvej",
+   "points": [
+    [
+     880,
+     -500
+    ],
+    [
+     1100,
+     -500
+    ]
+   ],
+   "width": 7
+  },
+  {
+   "name": "Kasernevej",
+   "points": [
+    [
+     880,
+     -230
+    ],
+    [
+     1100,
+     -230
+    ]
+   ],
+   "width": 7
+  },
+  {
+   "name": "Sydvej",
+   "points": [
+    [
+     880,
+     320
+    ],
+    [
+     1100,
+     320
+    ]
+   ],
+   "width": 7
+  },
+  {
+   "name": "Depotvej",
+   "points": [
+    [
+     1100,
+     505
+    ],
+    [
+     1185,
+     505
+    ]
+   ],
+   "width": 8
+  },
+  {
+   "name": "Lagergård",
+   "points": [
+    [
+     880,
+     163
+    ],
+    [
+     1100,
+     163
+    ]
+   ],
+   "width": 30
+  },
+  {
+   "name": "Radarvej",
+   "points": [
+    [
+     1100,
+     -700
+    ],
+    [
+     1260,
+     -835
+    ],
+    [
+     1400,
+     -875
+    ]
+   ],
+   "width": 5
+  },
+  {
+   "name": "Ammovej",
+   "points": [
+    [
+     1100,
+     1060
+    ],
+    [
+     1420,
+     1060
+    ]
+   ],
+   "width": 9
+  }
+ ]
+}

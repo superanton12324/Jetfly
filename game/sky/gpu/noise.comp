@@ -1,0 +1,49 @@
+// Tiling 3D noise. mode 0: rounded lumps for cloud shapes, mode 1: fine detail (r wispy, g billowy).
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+layout(set = 1, binding = 0, rgba8) uniform writeonly image3D dst;
+layout(push_constant) uniform Push { int mode; int a; int b; int c; } Q;
+uvec3 pcg(uvec3 v) {
+	v = v * 1664525u + 1013904223u;
+	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+	v ^= v >> 16u;
+	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+	return v;
+}
+vec3 h3(ivec3 p, int n) { return vec3(pcg(uvec3((p % n + n) % n) + uvec3(uint(n) * 17u))) / 4294967295.0; }
+float worley(vec3 p, int n) {
+	p *= float(n);
+	ivec3 i = ivec3(floor(p)); vec3 f = fract(p);
+	float d = 1.0;
+	for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec3 o = vec3(x, y, z), q = o + h3(i + ivec3(o), n) - f;
+		d = min(d, dot(q, q));
+	}
+	return 1.0 - sqrt(d);
+}
+float perlin(vec3 p, int n) {
+	p *= float(n);
+	ivec3 i = ivec3(floor(p)); vec3 f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	float r[8];
+	for (int k = 0; k < 8; k++) {
+		ivec3 o = ivec3(k & 1, (k >> 1) & 1, k >> 2);
+		r[k] = dot(h3(i + o, n) * 2.0 - 1.0, f - vec3(o));
+	}
+	vec4 a = mix(vec4(r[0], r[1], r[2], r[3]), vec4(r[4], r[5], r[6], r[7]), u.z);
+	vec2 b = mix(a.xy, a.zw, u.y);
+	return mix(b.x, b.y, u.x);
+}
+float pfbm(vec3 p, int n) { return perlin(p, n) + 0.5 * perlin(p, n * 2) + 0.25 * perlin(p, n * 4) + 0.125 * perlin(p, n * 8); }
+void main() {
+	vec3 p = (vec3(gl_GlobalInvocationID) + 0.5) / vec3(imageSize(dst));
+	vec4 o;
+	if (Q.mode == 0) {
+		float w = worley(p, 4) * 0.55 + worley(p, 8) * 0.28 + worley(p, 16) * 0.17;
+		float pn = clamp(pfbm(p, 3) * 0.75 + 0.5, 0.0, 1.0);
+		o = vec4(clamp(w * 1.15 - 0.05, 0.0, 1.0), pn, clamp(mix(w, pn, 0.45) * 1.6 - 0.35, 0.0, 1.0), 1.0);
+	} else {
+		float w = worley(p, 4) * 0.5 + worley(p, 8) * 0.3 + worley(p, 16) * 0.2;
+		float pn = 1.0 - abs(pfbm(p + 0.08 * vec3(perlin(p, 3), perlin(p.zxy, 3), perlin(p.yzx, 3)), 4)) * 1.6;
+		o = vec4(clamp(pn, 0.0, 1.0), clamp(w * 1.2 - 0.1, 0.0, 1.0), 0.0, 1.0);
+	}
+	imageStore(dst, ivec3(gl_GlobalInvocationID), o);
+}

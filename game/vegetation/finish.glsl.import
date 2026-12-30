@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cam0lhgljeb2h"
+path="res://.godot/imported/finish.glsl-a92e5472518eb1239be98910d3be529c.res"
+
+[deps]
+
+source_file="res://vegetation/finish.glsl"
+dest_files=["res://.godot/imported/finish.glsl-a92e5472518eb1239be98910d3be529c.res"]
+
+[params]
+

@@ -1,0 +1,23 @@
+// Edge-aware filter: neighbours count when they lie on the same plane in depth.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, rgba16f) uniform writeonly image2D dst;
+layout(set = 1, binding = 1) uniform texture2D src;
+layout(set = 1, binding = 2) uniform texture2D dist;
+layout(push_constant) uniform Push { float wide; float pad0; float pad1; float pad2; } Q;
+float zat(ivec2 p, ivec2 top) { return texelFetch(sampler2D(dist, NEAREST), clamp(p, ivec2(0), top), 0).r; }
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy), top = imageSize(dst) - 1;
+	if (any(greaterThan(id, top))) return;
+	float z = zat(id, top);
+	if (z > 300.0) { imageStore(dst, id, vec4(0.0, 0.0, 0.0, 1.0)); return; }
+	float l = z - zat(id - ivec2(1, 0), top), r = zat(id + ivec2(1, 0), top) - z, u = z - zat(id - ivec2(0, 1), top), d = zat(id + ivec2(0, 1), top) - z;
+	vec2 g = vec2(abs(l) < abs(r) ? l : r, abs(u) < abs(d) ? u : d);
+	vec4 sum = vec4(0.0); float w = 0.0; int s = int(Q.wide);
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		ivec2 q = clamp(id + ivec2(x, y) * s, ivec2(0), top);
+		float off = abs(zat(q, top) - z - dot(g, vec2(q - id)));
+		float k = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0) * exp(-off / (0.012 * z + 0.01)) + 1e-4;
+		sum += texelFetch(sampler2D(src, NEAREST), q, 0) * k; w += k;
+	}
+	imageStore(dst, id, sum / w);
+}

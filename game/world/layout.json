@@ -1,0 +1,23 @@
+{
+ "size": 32768, "height_res": 4096, "water_res": 2048, "biome_res": 2048, "max_res": 1024, "sea_level": 0,
+ "base": {"center": [0, 0], "height": 40, "flat_half": [1900, 2600], "blend": 1200,
+  "runway": {"x": 0, "z_min": -1500, "z_max": 1500, "width": 45, "heading": 0},
+  "taxiway_x": 200, "apron": {"x": [260, 760], "z": [-700, 700]}, "buildings": {"x": [760, 1500], "z": [-1300, 1300]}},
+ "regions": {
+  "grass":    {"center": [0, 7500],      "radius": 6500, "about": "gentle hills, fields, broadleaf woods, a slow river, villages; also surrounds the base"},
+  "alpine":   {"center": [-500, -11500], "radius": 6500, "about": "sharp snowy peaks to 2600 m, glaciers, conifers below 1100 m, turquoise lakes"},
+  "desert":   {"center": [10500, 0],     "radius": 5200, "about": "Death Valley: white salt flat at 15 m, golden dunes, striped badlands, bare eroded ranges to 1400 m on both sides, alluvial fans"},
+  "canyon":   {"center": [10000, 10500], "radius": 5200, "about": "red mesas and buttes at 500-700 m, a winding canyon 300 m deep with a green river"},
+  "coast":    {"center": [-11000, 2500], "radius": 5200, "about": "tropical sea, turquoise lagoon, white beaches, limestone islands, palms"},
+  "fjord":    {"center": [-10500, -9500],"radius": 5200, "about": "deep blue sea arms between 900-1300 m cliffs, waterfalls, green ledges"},
+  "volcanic": {"center": [-11000, 11000],"radius": 4500, "about": "island volcano 1500 m with crater lake and lava, black sand, jungle on the wet side"},
+  "autumn":   {"center": [10000, -10500],"radius": 5200, "about": "highland with red, orange and yellow forest, big mirror lake, waterfalls, moor"}},
+ "water": [
+  {"id": "ocean", "type": "sea", "level": 0},
+  {"id": "alp_lake", "type": "lake", "center": [-1800, -8600], "radius": [1100, 600], "level": 430},
+  {"id": "alp_tarn", "type": "lake", "center": [2300, -10400], "radius": [450, 380], "level": 900},
+  {"id": "mirror_lake", "type": "lake", "center": [9800, -9800], "radius": [1900, 1200], "level": 260},
+  {"id": "crater_lake", "type": "lake", "center": [-11000, 11000], "radius": [260, 260], "level": 1250},
+  {"id": "green_river", "type": "river", "width": 70, "points": [[-1800, -8000, 428], [-2600, -6200, 150], [-3000, -3500, 45], [-3100, 0, 32], [-2600, 4000, 22], [-3400, 8000, 10], [-6200, 9000, 0]]},
+  {"id": "canyon_river", "type": "river", "width": 60, "points": [[13800, 7000, 190], [12000, 8600, 180], [12400, 10200, 172], [10300, 10800, 165], [9900, 12600, 155], [7600, 12800, 140], [5200, 14500, 60], [4200, 16384, 0]]}]
+}

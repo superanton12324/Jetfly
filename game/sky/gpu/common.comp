@@ -1,0 +1,100 @@
+// Shared by all sky compute shaders. Put in front of them by sky_gpu.gd.
+#define PI 3.14159265
+layout(set = 0, binding = 0, std140) uniform Params {
+	vec4 cam;        // xyz metres, w time in seconds
+	vec4 sun;        // towards the sun, w strength
+	vec4 moon;       // towards the moon, w strength
+	vec4 key;        // the light that shapes the clouds, w its strength
+	vec4 air;        // x aerosol amount, y mist per km, z mist scale height km, w ground albedo
+	vec4 layer_a;    // cloud base m, top m, extinction per m, cirrus amount
+	vec4 layer_b;    // the same for the field we blend to; w = blend 0..1
+	vec4 drift;      // xz cloud drift m, y detail rise m, w frame number
+	vec4 size;       // xy render size, zw cloud picture size
+	vec4 glow;       // rgb night glow of the air, w cloud cover 0..1
+	vec4 flash;      // xyz place of a lightning flash, w strength
+	vec4 march;      // x steps, y reach m, z detail strength, w history weight
+	vec4 far;        // x reach of the haze volume m, y rain 0..1, z storm darkness, w terrain size m
+	vec4 lens;       // x near, y far, z valley mist per km, w valley mist depth m
+	vec4 ray_r;      // camera rays: ray_f + ndc.x * ray_r + ndc.y * ray_u has depth 1
+	vec4 ray_u;
+	vec4 ray_f;
+	mat4 to_prev;    // camera-relative position to the clip space of the last frame
+	vec4 moved;      // xyz camera travel since the last frame, w exposure
+	vec4 more;       // x morning fog 0..1, y showers under heaps 0..1, zw wind m/s
+} P;
+layout(set = 0, binding = 1) uniform sampler LINEAR_CLAMP;
+layout(set = 0, binding = 2) uniform sampler LINEAR_WRAP;
+
+const float RG = 6360.0, RT = 6460.0;            // km
+const vec3 RAY = vec3(5.802, 13.558, 33.1) * 1e-3;
+const float MIE_S = 3.996e-3, MIE_E = 4.44e-3;
+const vec3 OZONE = vec3(0.650, 1.881, 0.085) * 1e-3;
+
+struct Medium { vec3 ray; float mie; float mist; vec3 ext; };
+
+// h in km above sea level. The mist here is the even layer; the haze volume adds the valleys.
+Medium medium(float h) {
+	Medium m;
+	h = max(h, 0.0);
+	m.ray = RAY * exp(-h / 8.0);
+	float a = P.air.x * exp(-h / 1.2);
+	m.mie = MIE_S * a;
+	m.mist = P.air.y * exp(-h / P.air.z);
+	m.ext = m.ray + MIE_E * a + m.mist + OZONE * max(0.0, 1.0 - abs(h - 25.0) / 15.0);
+	return m;
+}
+float phase_ray(float c) { return 3.0 / (16.0 * PI) * (1.0 + c * c); }
+float phase_hg(float c, float g) { float d = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (4.0 * PI * d * sqrt(d)); }
+float phase_mie(float c, float g) {
+	float k = 3.0 / (8.0 * PI) * (1.0 - g * g) / (2.0 + g * g);
+	return k * (1.0 + c * c) / pow(1.0 + g * g - 2.0 * g * c, 1.5);
+}
+float phase_haze(float c) { return 0.75 * phase_mie(c, 0.76) + 0.25 * phase_mie(c, 0.1); }
+
+// Distance to a sphere around the planet centre, or -1.
+float hit_sphere(vec3 o, vec3 d, float r) {
+	float b = dot(o, d), c = dot(o, o) - r * r, q = b * b - c;
+	if (q < 0.0) return -1.0;
+	q = sqrt(q);
+	return -b - q > 0.0 ? -b - q : (-b + q > 0.0 ? -b + q : -1.0);
+}
+vec2 trans_uv(float h, float mu) {
+	float r = RG + clamp(h, 0.001, RT - RG - 0.01);
+	float H = sqrt(RT * RT - RG * RG), rho = sqrt(max(r * r - RG * RG, 0.0));
+	float d = max(0.0, -r * mu + sqrt(max(r * r * (mu * mu - 1.0) + RT * RT, 0.0)));
+	float d0 = RT - r, d1 = rho + H;
+	return vec2((d - d0) / (d1 - d0), rho / H);
+}
+void trans_params(vec2 uv, out float h, out float mu) {
+	float H = sqrt(RT * RT - RG * RG), rho = H * uv.y, r = sqrt(rho * rho + RG * RG);
+	float d0 = RT - r, d1 = rho + H, d = d0 + uv.x * (d1 - d0);
+	mu = d < 1e-4 ? 1.0 : clamp((H * H - rho * rho - d * d) / (2.0 * r * d), -1.0, 1.0);
+	h = r - RG;
+}
+// Fades light out behind the planet, soft over the width of the sun.
+float above_ground(float h, float mu) {
+	float s = RG / (RG + max(h, 0.0));
+	return smoothstep(-0.006, 0.006, mu + sqrt(max(1.0 - s * s, 0.0)));
+}
+// Sky map: azimuth in x, height angle in y with most room near the horizon.
+vec2 sky_uv(vec3 d) {
+	float e = asin(clamp(d.y, -1.0, 1.0)) / (0.5 * PI);
+	return vec2(atan(d.x, -d.z) / (2.0 * PI) + 0.5, 0.5 - 0.5 * sign(e) * sqrt(abs(e)));
+}
+vec3 sky_dir(vec2 uv) {
+	float a = (uv.x - 0.5) * 2.0 * PI, s = 1.0 - 2.0 * uv.y, e = sign(s) * s * s * 0.5 * PI;
+	return vec3(sin(a) * cos(e), sin(e), -cos(a) * cos(e));
+}
+float ign(vec2 p, float f) { p += 5.588238 * mod(f, 64.0); return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+vec3 cam_ray(vec2 uv) { return P.ray_f.xyz + P.ray_r.xyz * (uv.x * 2.0 - 1.0) + P.ray_u.xyz * (1.0 - uv.y * 2.0); }
+// How far the sky counts as closed for a camera under the clouds.
+float closed_sky() {
+	float lo = mix(P.layer_a.x, P.layer_b.x, P.layer_b.w), hi = mix(P.layer_a.y, P.layer_b.y, P.layer_b.w);
+	return smoothstep(0.35, 0.85, P.glow.w) * (1.0 - smoothstep(lo - 200.0, hi, P.cam.y));
+}
+// Gaps in a closed cover show more grey cloud behind them, not clear sky; only straight up some light comes through.
+float gap_grey(float up) { return 1.0 - 0.45 * smoothstep(0.25, 0.8, up); }
+// Colour that endless haze ends in, from the last slice of the haze volume.
+vec3 haze_end(vec4 last) { return last.rgb / max(1.0 - last.a, 0.05); }
+// View depth in metres from the reversed depth buffer.
+float view_depth(float d) { return 1.0 / (d * (P.lens.y - P.lens.x) / (P.lens.y * P.lens.x) + 1.0 / P.lens.y); }

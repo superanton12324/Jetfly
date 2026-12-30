@@ -1,0 +1,40 @@
+// The clear sky around the camera, for sun and moon together.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, rgba16f) uniform writeonly image2D dst;
+layout(set = 1, binding = 1) uniform texture2D trans_lut;
+layout(set = 1, binding = 2) uniform texture2D multi_lut;
+vec3 trans(float h, float mu) { return textureLod(sampler2D(trans_lut, LINEAR_CLAMP), trans_uv(h, mu), 0.0).rgb * above_ground(h, mu); }
+vec3 multi(float h, float mu) { return textureLod(sampler2D(multi_lut, LINEAR_CLAMP), vec2(mu * 0.5 + 0.5, sqrt(h / 99.0)), 0.0).rgb; }
+void main() {
+	vec2 uv = (vec2(gl_GlobalInvocationID.xy) + 0.5) / vec2(imageSize(dst));
+	vec3 d = sky_dir(uv), o = vec3(0.0, RG + max(P.cam.y * 0.001, 0.005), 0.0);
+	float tg = hit_sphere(o, d, RG), len = tg > 0.0 ? tg : hit_sphere(o, d, RT);
+	float cs = dot(d, P.sun.xyz), cm = dot(d, P.moon.xyz);
+	vec2 pr = vec2(phase_ray(cs), phase_ray(cm)), pm = vec2(phase_haze(cs), phase_haze(cm));
+	vec3 L = vec3(0.0), T = vec3(1.0);
+	const int N = 36;
+	for (int i = 0; i < N; i++) {
+		float a = float(i) / float(N), b = float(i + 1) / float(N);
+		a *= a; b *= b;
+		float dt = len * (b - a);
+		vec3 p = o + d * len * mix(a, b, 0.4);
+		float r = length(p), h = r - RG;
+		Medium m = medium(h);
+		vec3 st = exp(-m.ext * dt), w = T * (1.0 - st) / m.ext;
+		float ms = dot(p, P.sun.xyz) / r, mm = dot(p, P.moon.xyz) / r;
+		vec3 sc = m.ray + m.mie + m.mist, S = vec3(0.0);
+		if (P.sun.w > 0.0) S += P.sun.w * ((m.ray * pr.x + (m.mie + m.mist) * pm.x) * trans(h, ms) + sc * multi(h, ms));
+		if (P.moon.w > 0.0) S += P.moon.w * ((m.ray * pr.y + (m.mie + m.mist) * pm.y) * trans(h, mm) + sc * multi(h, mm));
+		L += w * S;
+		T *= st;
+	}
+	L += P.glow.rgb * (1.0 + 1.5 * exp(-abs(d.y) * 5.0)) * (d.y > 0.0 ? 1.0 : 0.35);
+	if (tg > 0.0) {
+		vec3 n = normalize(o + d * tg);
+		vec3 e = vec3(0.0);
+		if (P.sun.w > 0.0) e += P.sun.w * (trans(0.0, dot(n, P.sun.xyz)) * max(dot(n, P.sun.xyz), 0.0) + PI * multi(0.0, dot(n, P.sun.xyz)));
+		if (P.moon.w > 0.0) e += P.moon.w * (trans(0.0, dot(n, P.moon.xyz)) * max(dot(n, P.moon.xyz), 0.0) + PI * multi(0.0, dot(n, P.moon.xyz)));
+		L += T * e * P.air.w / PI * vec3(0.8, 0.95, 1.1);
+	}
+	imageStore(dst, ivec2(gl_GlobalInvocationID.xy), vec4(L, dot(T, vec3(0.3333))));
+}

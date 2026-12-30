@@ -1,0 +1,18 @@
+// Before the transparent pass: distance of the solid picture, negative where the surface moves on its own.
+// Water overwrites the depth later, but the motion vectors stay those of the sea floor; this tells them apart.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 1, binding = 0, r32f) uniform writeonly image2D solid;
+layout(set = 1, binding = 1) uniform texture2D depth;
+layout(set = 1, binding = 2) uniform texture2D motion;
+void main() {
+	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
+	if (id.x >= int(P.size.x) || id.y >= int(P.size.y)) return;
+	float d = texelFetch(sampler2D(depth, NEAREST), id, 0).r;
+	if (d <= 0.0) { imageStore(solid, id, vec4(1e6)); return; }
+	float z = view_depth(d);
+	vec2 v = -texelFetch(sampler2D(motion, NEAREST), id, 0).xy;
+	vec2 c = camera_velocity(cam_ray((vec2(id) + 0.5) * P.size.zw) * z);
+	float off = length((v - c) * P.size.xy);
+	bool moving = off > 0.35 + 0.05 * length(c * P.size.xy) && z < 6000.0 && all(lessThan(abs(v), vec2(0.9)));
+	imageStore(solid, id, vec4(moving ? -z : z));
+}

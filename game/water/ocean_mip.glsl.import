@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bc4p0dwqptlw"
+path="res://.godot/imported/ocean_mip.glsl-65c33ad0f7f2f88093c009f90130ea68.res"
+
+[deps]
+
+source_file="res://water/ocean_mip.glsl"
+dest_files=["res://.godot/imported/ocean_mip.glsl-65c33ad0f7f2f88093c009f90130ea68.res"]
+
+[params]
+
