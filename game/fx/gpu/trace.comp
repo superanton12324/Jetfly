@@ -96,7 +96,7 @@ vec4 far_ray(vec3 ro, vec3 rd) {
 		vec2 uv = to_uv(q), e = min(uv, 1.0 - uv);
 		if (min(e.x, e.y) > 0.0) {
 			float z = dist_at(ivec2(uv * P.size.xy));
-			c = mix(c, min(textureLod(sampler2D(color, LINEAR), uv, 0.0).rgb, vec3(8.0)), smoothstep(0.12, 0.04, abs(z - q.w) / q.w) * smoothstep(0.0, 0.05, min(e.x, e.y)));
+			c = mix(c, min(sane(textureLod(sampler2D(color, LINEAR), uv, 0.0).rgb), vec3(8.0)), smoothstep(0.12, 0.04, abs(z - q.w) / q.w) * smoothstep(0.0, 0.05, min(e.x, e.y)));
 		}
 	}
 	vec3 h = sky(normalize(vec3(rd.x, max(rd.y, 0.02), rd.z)));
@@ -136,7 +136,7 @@ void main() {
 					float gap = c.w - dist_at(ivec2(quv * P.size.xy));
 					if (gap > 0.002 * z + 0.004 && gap < reach * 0.7) {
 						hit = 1.0 - t * 0.65;
-						vec3 lc = textureLod(sampler2D(color, LINEAR), quv, 0.0).rgb;
+						vec3 lc = sane(textureLod(sampler2D(color, LINEAR), quv, 0.0).rgb);
 						sum += lc * min(1.0, 3.0 / max(lum(lc), 1e-3)) * hit;
 						break;
 					}
@@ -183,6 +183,8 @@ void main() {
 			mir = mix(mir, textureLod(sampler2D(old_mirror, LINEAR), was, 0.0), keep);
 		}
 	}
+	gi = vec4(sane(gi.rgb), isnan(gi.a) ? 1.0 : gi.a);
 	imageStore(gi_out, id, gi);
+	mir = mix(clamp(mir, vec4(-2000.0), vec4(2000.0)), vec4(0.0), vec4(isnan(mir)));
 	imageStore(mirror_out, id, mir);
 }

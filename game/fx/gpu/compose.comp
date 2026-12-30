@@ -77,5 +77,5 @@ void main() {
 	g = mix(vec3(lum(g)), g, 1.04 - 0.16 * smoothstep(0.55, 1.0, sat));
 	c = mix(c, g, GRADE.x);
 	c = mix(c, vec3(lum(c)), GLOW.w);
-	imageStore(dst, id, vec4(max(c, vec3(0.0)), 1.0));
+	imageStore(dst, id, vec4(sane(c), 1.0));
 }

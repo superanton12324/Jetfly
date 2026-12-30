@@ -4,5 +4,8 @@ layout(set = 1, binding = 0, rgba16f) uniform writeonly image2D dst;
 layout(set = 1, binding = 1) uniform texture2D src;
 void main() {
 	ivec2 id = ivec2(gl_GlobalInvocationID.xy);
-	if (id.x < int(P.size.x) && id.y < int(P.size.y)) imageStore(dst, id, texelFetch(sampler2D(src, NEAREST), id, 0));
+	if (id.x < int(P.size.x) && id.y < int(P.size.y)) {
+		vec4 c = texelFetch(sampler2D(src, NEAREST), id, 0);
+		imageStore(dst, id, vec4(sane(c.rgb), c.a));
+	}
 }

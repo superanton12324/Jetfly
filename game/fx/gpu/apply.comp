@@ -24,7 +24,7 @@ void main() {
 		g += texelFetch(sampler2D(gi, NEAREST), q, 0) * k; m += texelFetch(sampler2D(mirror, NEAREST), q, 0) * k; w += k;
 	}
 	g /= w; m /= w;
-	vec3 c = imageLoad(color, id).rgb, old = c;
+	vec3 c = sane(imageLoad(color, id).rgb), old = c;
 	float l = lum(c);
 	// Sunlit places get most of their light straight from the sun, so shade counts less there.
 	float ao = mix(1.0, pow(clamp(g.a, 0.0, 1.0), 1.7), Q.shade * (1.0 - 0.6 * smoothstep(0.5, 1.8, l)));
@@ -32,5 +32,5 @@ void main() {
 	c = c * ao + base * g.rgb * Q.bounce;
 	c = max(c + m.rgb * Q.mirror, c * 0.35);
 	if (Q.show > 0.5) c = Q.show < 1.5 ? vec3(g.a) : (Q.show < 2.5 ? g.rgb * 2.0 : abs(m.rgb) * 8.0);
-	imageStore(color, id, vec4(c, 1.0));
+	imageStore(color, id, vec4(sane(c), 1.0));
 }
