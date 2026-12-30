@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bse4nfm5j5m6s"
+path="res://.godot/imported/sun.glsl-bda5aa03fce092aab5869e6df17fa6be.res"
+
+[deps]
+
+source_file="res://city/sun.glsl"
+dest_files=["res://.godot/imported/sun.glsl-bda5aa03fce092aab5869e6df17fa6be.res"]
+
+[params]
+

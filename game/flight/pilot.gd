@@ -133,7 +133,7 @@ func fly(dt: float, m: RefCounted) -> void:
 	if not m.arcade:
 		_throttle(dt, m)
 	m.stick = stick
-	m.rudder = _rudder
+	m.rudder = _rudder * (clampf(1.0 - m.speed / 40.0, 0.1, 1.0) if m.arcade and m.on_ground else 1.0)      # nor with the rudder: Q held at 60 knots rolled the jet over
 	m.brake = Input.get_action_strength("brake")
 	if m.arcade:
 		_easy_throttle(dt, m)

@@ -90,5 +90,10 @@ void water_kind(vec2 xz, out vec3 absorb, out vec3 scatter, out float calm) {
 	float rest = max(1.0 - a.g - b.r - b.g - b.a - b.b, 0.0);
 	absorb = rest * vec3(0.34, 0.085, 0.060) + a.g * vec3(0.52, 0.17, 0.17) + b.r * vec3(0.32, 0.060, 0.045) + b.g * vec3(0.48, 0.150, 0.165) + b.b * vec3(0.36, 0.085, 0.065) + b.a * vec3(0.55, 0.38, 0.46);
 	scatter = rest * vec3(0.0020, 0.0105, 0.0190) + a.g * vec3(0.0310, 0.0740, 0.0790) + b.r * vec3(0.0060, 0.0400, 0.0540) + b.g * vec3(0.0035, 0.0150, 0.0170) + b.b * vec3(0.0030, 0.0200, 0.0300) + b.a * vec3(0.0080, 0.0130, 0.0110);
+	// The rivers and the park lakes of the big city (game/city) carry silt: dark grey-green, the bottom is never seen
+	vec2 c = abs(xz - vec2(-4100.0, 12550.0)) - vec2(2300.0, 1900.0);
+	float town = 1.0 - smoothstep(-200.0, 900.0, max(c.x, c.y));
+	absorb = mix(absorb, vec3(0.95, 0.62, 0.80), town);
+	scatter = mix(scatter, vec3(0.0060, 0.0125, 0.0115), town * 0.85);
 	calm = 1.0 - 0.62 * b.g - 0.45 * b.r - 0.2 * a.r;
 }

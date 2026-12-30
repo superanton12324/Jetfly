@@ -74,6 +74,10 @@ func _draw() -> void:
 	var run := Vector2(0, -7).rotated(-turn)
 	draw_line(mid + b - run, mid + b + run, S.INK, 5.5, true)
 	draw_line(mid + b - run, mid + b + run, Color(S.TEXT, 0.7 if far else 1.0), 2.5, true)
+	var c: Vector2 = to_map.call(Vector2(CityField.MID.x, CityField.MID.z))      # the airport of the city, only when it is near
+	if c.length() < r - 9.0:
+		run = Vector2(-7, 0).rotated(-turn)
+		draw_line(mid + c - run, mid + c + run, S.INK, 5.5, true); draw_line(mid + c - run, mid + c + run, S.TEXT, 2.5, true)
 	var info: Dictionary = hud.challenge
 	if not info.is_empty() and info.has_next:
 		var q: Vector2 = to_map.call(Vector2(info.next_point.x, info.next_point.z))

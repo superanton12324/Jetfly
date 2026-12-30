@@ -17,6 +17,8 @@ const SPAWNS := {
 	&"lagoon": {"name": "The Lagoon", "pos": Vector3(-8000, 350, 2200), "heading": 270.0, "speed": 200.0},
 	&"fjord": {"name": "The Fjord", "pos": Vector3(-7000, 700, -7000), "heading": 310.0, "speed": 200.0},
 	&"volcano": {"name": "Volcano Island", "pos": Vector3(-8000, 800, 9500), "heading": 250.0, "speed": 210.0},
+	&"city": {"name": "Brasswick", "pos": Vector3(-4400, 520, 7200), "heading": 182.0, "speed": 190.0},
+	&"city_airport": {"name": "Harbour Airport", "pos": Vector3(-500, 0, 14600), "heading": 270.0, "speed": 0.0},
 	&"autumn": {"name": "The Autumn Forests", "pos": Vector3(6500, 700, -8000), "heading": 40.0, "speed": 200.0},
 }
 

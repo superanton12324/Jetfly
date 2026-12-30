@@ -317,6 +317,7 @@ func _inform(st: JetState) -> void:
 	c.active = true; c.title = lesson.title; c.show_time = false
 	c.objective = lesson.title if phase == OVER else goal.s.text
 	c.has_next = false; c.has_aim = false; c.total = 0; c.progress = 0; c.score = 0
+	c.gunner = shooting if goal.kind == "shoot" else null      # so that the gun can be heard
 	if phase == OVER: return
 	match goal.kind:
 		"marks", "lead", "under":

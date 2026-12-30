@@ -1,7 +1,7 @@
 extends RefCounted
 ## The whole map as one picture. Rendered once per version of the world maps and saved in user://.
 const RES := 2048
-const VERSION := 1
+const VERSION := 4
 static var _tex: Texture2D
 
 static func get_map(host: Node) -> Texture2D:
@@ -20,6 +20,7 @@ static func get_map(host: Node) -> Texture2D:
 		r.size = vp.size
 		r.material = ShaderMaterial.new()
 		r.material.shader = load("res://ui/menu/map.gdshader")
+		if ResourceLoader.exists("res://city/data/map.res"): r.material.set_shader_parameter("city", load("res://city/data/map.res"))
 		vp.add_child(r)
 		host.add_child(vp)
 		await RenderingServer.frame_post_draw

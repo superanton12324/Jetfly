@@ -143,5 +143,22 @@ def thunder_near(): return _thunder(210, 7.5, True)
 def thunder_far(): return _thunder(211, 8.5, False)
 
 
-LOOPS = [amb_wind, amb_waves, amb_birds, amb_crickets, amb_rain, amb_fall, amb_base]
+def amb_city():
+    """A big city from above its streets: the roar of a thousand tyres, engines, horns, a siren far away."""
+    n = 22 * SR; r = rng(231)
+    x = wide(n, r, lambda f: hump(f, 95, 6, 8), .4) * (1 + .18 * slow(n, r, .4)) + .45 * wide(n, r, lambda f: hump(f, 420, 5, 6), .4) * (1 + .3 * slow(n, r, .25)) + .10 * wide(n, r, lambda f: hump(f, 2300, 5, 6), .3)
+    y = np.zeros((2, n))
+    for i in range(17):      # horns: two reeds, a third apart
+        m = int(r.uniform(.12, .75) * SR); t = t_axis(m); f = r.choice([330, 370, 392, 415, 440, 466]) * r.uniform(.97, 1.03); e = np.clip(t / .02, 0, 1) * np.clip((t[-1] - t) / .05, 0, 1)
+        add(y, pan(sum(np.sign(np.sin(2 * np.pi * f * k * t)) * .5 + np.sin(2 * np.pi * f * k * t) for k in (1, 1.26)) * e, r.uniform(-.9, .9)), r.uniform(0, 21), r.uniform(.04, .15), loop=True)
+    for i in range(14):      # buses and lorries pulling away
+        m = int(3.2 * SR); t = t_axis(m); f = 48 + 38 * np.clip(t / 2.2, 0, 1); ph = 2 * np.pi * np.cumsum(f) / SR
+        add(y, pan(sum(np.sin(ph * k) / k for k in range(1, 9)) * np.sin(np.pi * t / t[-1]) ** 1.5, r.uniform(-.8, .8)), r.uniform(0, 21), r.uniform(.10, .24), loop=True)
+    m = int(9 * SR); t = t_axis(m); ph = 2 * np.pi * np.cumsum(880 + 300 * np.sin(2 * np.pi * .28 * t)) / SR
+    add(y, pan(np.sin(ph) * np.sin(np.pi * t / t[-1]) ** 2, .6), 6.0, .035, loop=True)
+    x = x + filt(y, ("lp", 1900, .5)) * .35 + conv(y, FIELD) * 1.1
+    return level(filt(x, ("hp", 38, .7), ("lp", 6000, .6)), -22)
+
+
+LOOPS = [amb_city, amb_wind, amb_waves, amb_birds, amb_crickets, amb_rain, amb_fall, amb_base]
 SHOTS = [thunder_near, thunder_far]

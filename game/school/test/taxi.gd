@@ -14,7 +14,7 @@ func _go() -> void:
 					var on := t > 3.0 and t < 3.0 + hold
 					m.throttle = thr; m.afterburner_on = false; m.stick = Vector2(0, 0.6 if m.speed > 78.0 and thr > 0.9 else 0.0)
 					m.turn = c[1] * clampf(1.0 - m.speed / 40.0, 0.1, 1.0) if on else 0.0
-					m.rudder = c[2] if on else 0.0
+					m.rudder = c[2] * clampf(1.0 - m.speed / 40.0, 0.1, 1.0) if on else 0.0      # both as in flight/pilot.gd
 					jet.step(1.0 / 120.0); t += 1.0 / 120.0
 				print("TAXI %-12s held %4.1f s throttle %.2f: %s after %.1f s at %3d m/s, x=%d" % [c[0], hold, thr, "CRASH " + m.crash_reason if m.crashed else "in the air" if not m.on_ground else "fine", t, roundi(m.speed), roundi(m.pos.x)])
 	quit(0)

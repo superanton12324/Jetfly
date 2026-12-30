@@ -1,0 +1,142 @@
+PLAN, NOT LOADED BY THE GAME. Krogh's new lines, first draft, not yet read aloud. Form: id | mood | text. A fourth part = group. They go into lines.json as {"id","g","m","t"}.
+Numbers are written as words, so that the check in voice/build.py understands them. Combat school must not give away that he flies again (lesson 8); lessons 10 to 12 come after it and may.
+Thread of the combat school: he took the wrong door again. The enemy is the potato beetle, forty-one years of war. The Colonel is a Colorado beetle.
+
+l3_brake | plain | In a hurry to be slow? There's a brake for the air as well. Hold it, and it sticks its elbows out.
+c1_hello | shout | Welcome to combat school, Sprout! The door said Armoury! I went in for a ladder!
+c1_ring | plain | See the little ring? That's where the bullets land. Put it on the shed, and press the trigger.
+c1_shed | plain | It's my shed. I never liked it. It leans.
+c1_first | shout | Ha! Forty-one years I've wanted to do that to a shed!
+c1_up | plain | Now up. Nose up. The ground is not a target, it only looks like one.
+c1_beetles | plain | The enemy, Sprout. Potato beetles. Plywood, this time. I built them so I'd have somebody to shout at.
+c1_short | plain | Short squirts. You're seasoning, not painting.
+c1_war | warm | They ate a whole field of mine once. Left me one potato. I think it was meant as a message.
+c1_silo | plain | Last one. An old silo. Give it a good long look first, and then a good long squirt.
+c1_empty | plain | It's quite empty. I emptied it myself. Mostly.
+c1_boom | shout | That's where I put the New Year fireworks! Ten years I've been looking for those!
+c1_end | warm | Good shooting. And up again every time, that's the clever part. I'll need a receipt for the shed.
+c2_hello | shout | Today they move! I've put engines in the beetles! It seemed a good idea at breakfast!
+c2_close | plain | Creep up behind it. Closer. If you can read the number on its bottom, that's about right.
+c2_paint | plain | I painted every stripe by hand. Don't feel bad. I want you to feel a bit bad.
+c2_cross | plain | This one flies across. Shoot at it, and you'll hit where it was. That's no use to anybody.
+c2_lead | plain | The ring has done the sums. Lay the ring on the beetle, and never mind where the nose points.
+c2_three | shout | Three in a row! Like buses! Get the lot!
+c2_stamp | plain | I signed for these. In the box for reason, I wrote, beetles.
+c2_bertha | shout | There she is! Big Bertha! Fifty metres of beetle, and full of gas!
+c2_bertha2 | plain | You can't miss her. My cousin once did. We don't mention it at Christmas.
+c2_boom | shout | Boiled turnips! They'll have seen that in the next county!
+c2_end | warm | You shot at where it was going, and not where it was. That's more than I ever managed with a bus.
+c3_hello | plain | Missiles, Sprout. I've read the box. It says, keep away from children and Krogh.
+c3_pick | plain | You carry more than one thing. Press the button until the word missiles is lit.
+c3_lock | plain | Now look at the beetle. Just keep it in front of you, and let the rocket have a sniff.
+c3_tone | plain | Hear it ticking? When it ticks fast, it has fallen in love.
+c3_fire | plain | Wait for the word locked. Then let go. It does the walking.
+c3_tank | plain | A rusty old tank, a long way off. Lock it from here. No need to go and introduce yourself.
+c3_receipt | plain | Those cost more than my house. I've put them down as fertiliser.
+c3_flyer | shout | Sprout! The other shed! It's got away! It's got wings on!
+c3_flyer2 | plain | One shed and two bodyguards. One rocket each. Don't ask me who's flying it. Nobody is. That's what worries me.
+c3_boom | shout | Sheds don't bounce! I've written that down now!
+c3_end | warm | You waited for the tone every time. Patience. I've heard of it.
+c4_hello | shout | Bombs! Finally something I understand! It's dusting, only once!
+c4_pick | plain | Press the button until it says bombs. Then don't press anything else for a bit.
+c4_ring | plain | Fly straight at it, nice and level. The ring slides along the ground in front of you.
+c4_drop | plain | When the ring touches the barn, let go. Not before. Not after. Then up, because it goes bang.
+c4_compost | plain | It's full of compost. If it lands on you, that's lucky.
+c4_hit | shout | It's raining cabbage! I can hear it on the roof!
+c4_tanks | plain | Two old tanks. One, and then the other. There's no hurry, they've been parked since spring.
+c4_grandmother | warm | My grandmother could hit a cat with a turnip at forty paces. She'd have liked you.
+c4_navy | plain | And now the sea. That's the beetle navy. An old coaster, and four bathtubs. I ran out of ships.
+c4_hulk | plain | She's empty and she's rusty. Along her back, not across it. Two should do.
+c4_boom | shout | Down she goes! With all hands! There were no hands! I counted!
+c4_end | warm | I'd like one of the bathtubs back, if it's floating.
+c5_hello | shout | My turn! I've got rockets, I've got drainpipes, and I've got a whole box of corks!
+c5_flares | plain | When it says missile, throw out your flares. The rocket goes for the hot thing. Like me and soup.
+c5_noflares | plain | Now I've taken your flares away. Don't look at me like that. It's teaching.
+c5_turn | plain | Turn towards it. Hard, and keep turning. A rocket is quick, but it corners like a wardrobe.
+c5_radar | plain | See that turning thing down the valley? That's a radar. If it sees you, I throw something.
+c5_low | plain | So don't be seen. Get down under the line, and stay there. My sort of flying.
+c5_colander | plain | It's a colander, really. On a bicycle. I can't tell you why it works, and I've stopped asking.
+c5_back | shout | Right, that's enough of that! Your turn! Shoot the pipes! And my colander, if you must!
+c5_five | plain | One more. Well. Five more. All at once. I had them left over.
+c5_five2 | shout | Wait for it! Wait for it! Now!
+c5_boom | shout | Look at that! All five! I put stars in the corks!
+c5_end | warm | Flares, turn, hide. Any one of them will do. I use the fourth one. I go home.
+c6_hello | plain | Dogfighting. There are no dogs. I asked. I'd brought biscuits.
+c6_behind | plain | It's all about who's behind who. Get behind that beetle, and just stay there. Don't shoot. Loom.
+c6_turner | plain | This one's been told about you. It turns. If you're too fast, you'll go sailing past and wave.
+c6_slow | plain | So go slower, and turn tighter. Get on the inside, like a dog round a table.
+c6_onyou | shout | Behind you, Sprout! It's behind you! Turn! And don't stop turning!
+c6_calm | plain | Look back now and then. It's rude to be shot by somebody you haven't met.
+c6_colonel | shout | No. No, no, no. I know those stripes. That's the Colonel!
+c6_colonel2 | plain | Forty-one years he's been in my potatoes. I sent him a drone to be polite. He's armed it.
+c6_boom | shout | The Colonel is down! Ring the church bells! We haven't got a church! Ring something!
+c6_end | warm | I thought I'd feel happier. He was a very good beetle. Well. There'll be another in June.
+c7_hello | plain | Final exercise. Operation Potato Salad. There's a map on the table. There's also salad on the map.
+c7_go | plain | Take off when you like. I'll say what, and you decide how.
+c7_valley | plain | First the valley. Two tanks, and somebody has borrowed my drainpipes.
+c7_choose | plain | Any weapon you like. You're the one with the buttons.
+c7_nest | plain | Now the nest. A big barn. That one's for a bomb.
+c7_quiet | plain | It's gone very quiet in there. I don't care for quiet. Quiet is chewing.
+c7_queen | shout | Up! Up in the sky! It's the Queen! She's got a crown on!
+c7_queen2 | plain | Two guards. Mind the rockets. Take the guards or take her, but keep turning.
+c7_won | shout | You did it! There isn't a beetle left in the sky! I'm dancing! I've hit my knee!
+c7_home | warm | Now bring yourself home, Sprout. That's the part I actually care about.
+c7_look | plain | Stop there. Don't get out yet. Look up.
+c7_cake | shout | I found another box! Happy New Year! It isn't! I don't mind!
+c7_card | warm | The form asks for enemies destroyed, and pupils returned. I've only underlined the second one.
+c7_end | warm | There's cake in the shed. No, there isn't. You shot the shed. There's cake.
+l9_hello | plain | Today we don't fly better. We look better. Well, you do. I've stopped trying.
+l9_cam | plain | There's a button that moves your eyes somewhere else. Press it. Then press it again. There are five.
+l9_wing | plain | One's out on the wing. I sat there once. Not on purpose.
+l9_back | plain | Now hold this one, and look behind you. Go on. There might be a goose.
+l9_nogoose | plain | No goose? Good. Look again in a minute. That's how they get you.
+l9_free | plain | Hold this, and look wherever you like. She goes straight on while you gawp.
+l9_map | plain | See the round thing in the corner? That's a map. You're in the middle. You always are.
+l9_map2 | plain | The orange mark is the balloon. Turn until it sits at the top, and you're pointing at it.
+l9_corners | plain | Mine had corners. I kept ending up in them.
+l9_photo | plain | One more. This button hides all the writing, for when the view's too good to read. Then press it again, or you'll miss me.
+l9_end | warm | You looked around. Most people never do. That's how I lost the sandwich.
+l10_hello | shout | No guns today! No exam! Today is only things that are no use at all!
+l10_smoke | plain | I've lent you my smoke. It's purple. Switch it on, and draw something. A line is something.
+l10_own | plain | When you fly free, you find your own colours. They're hidden in letters. I didn't hide them. I'd have forgotten where.
+l10_horn | plain | And a horn. Three times, politely. It's for geese, mainly. We've got an understanding now.
+l10_call | plain | Hark. Somebody's calling on the radio. That happens when you fly about. Somebody always wants something.
+l10_call2 | plain | You don't have to go. But there's an arrow, and I can't leave an arrow alone. Can you?
+l10_log | plain | It was only a balloon that wanted company. Write it down anyway. Pause, and open your logbook.
+l10_log2 | plain | Everything you find goes in there. Mine has one page. It says, potatoes.
+l10_again | plain | Last button. If it all goes wrong, this one starts it again. I wish I'd had that in April.
+l10_end | warm | Smoke, horn, a call and a book. None of it wins anything. It's my favourite part.
+l11_hello | plain | It's dark, Sprout. I noticed when I walked into the lamp.
+l11_trust | plain | You can't see the ground, so don't guess. Look at the numbers. They can see in the dark. Fly to the lanterns.
+l11_carrots | plain | They say carrots help. I've sprayed eleven fields of carrots. I still walked into the lamp.
+l11_storm | shout | And now thunder! I didn't order that! Who ordered that!
+l11_level | plain | She'll shake. Let her. Keep the wings level, and don't argue with the weather.
+l11_margaret | warm | Margaret's in the shed with me. She doesn't like the noise. Neither do I. We're not talking about it.
+l11_lamps | warm | There. Two rows of lamps, and home in the middle. I've never seen anything so pretty.
+l11_slow | plain | Same as in daylight. Slow, wheels, frames, ground. It's the same runway. I went out and checked.
+l11_down | plain | You're down. Brake gently. It's wet, and she'd like to go swimming.
+l11_end | warm | Dark, thunder, rain, and you came back. I'd put the kettle on. I hadn't doubted it. I'd put it on twice.
+l12_hello | shout | Ladies and gentlemen, this is Krogh! I'm your cabin crew! Please don't ask me anything!
+l12_taxi | plain | She's as long as a street, so roll her slowly. These two steer the nose wheel. Put her on the middle line.
+l12_go | plain | Now take off. No hurry. There are a hundred and fifty people back there, and most of them have soup.
+l12_crew | plain | You choose your aeroplane in the menu, you know. There are five. This is the one with a toilet.
+l12_lap | plain | One lap. Lean her gently. If the soup leans, you've leaned too much.
+l12_soup | plain | Seat fourteen says it's pea. Seat fourteen has good taste.
+l12_peanuts | plain | I've handed out the peanuts. Margaret's in seat nine. She's had everybody's.
+l12_flaps | plain | Now flaps. They make the wing bigger. I do the same with my coat.
+l12_gear | plain | And wheels, by hand this time. You've been spoiled. She used to remember them for you.
+l12_final | plain | Follow the frames down. Slow and dull. Dull is what they paid for.
+l12_belts | plain | I've told everybody to fasten their belts. I've fastened two. I was nervous.
+l12_brake | plain | Down! Now brake, and mind the trolley. That's me. I'm holding the trolley.
+l12_clap | shout | They're clapping! Sprout, they're clapping! Nobody ever clapped for potatoes!
+l12_end | warm | That's all of it. There's nothing left that I know. There's nothing left that I made up, either. Go and fly.
+c_burst1 | plain | Short ones, Sprout. The barrel's got feelings. | c_burst
+c_burst2 | plain | Let go now and then. You're watering it. | c_burst
+c_nolock1 | plain | It hasn't got the scent yet. Keep looking at it. | c_nolock
+c_nolock2 | plain | Wait for the tone. It won't jump for strangers. | c_nolock
+c_wide1 | plain | You've ploughed the field beside it. Lovely straight furrow. Again. | c_wide
+c_wide2 | plain | Close. The worms are furious. Again. | c_wide
+c_incoming1 | shout | Rocket! Flares, or turn! | c_incoming
+c_incoming2 | shout | Something's coming! It's got a cork, but still! | c_incoming
+c_seen1 | shout | The colander's seen you! Get down! | c_seen
+c_seen2 | shout | Too high! It's looking right at you! | c_seen

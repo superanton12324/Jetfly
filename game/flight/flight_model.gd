@@ -195,6 +195,8 @@ func step(dt: float) -> void:
 		var n := World.normal_at(pos.x, pos.z)
 		var hg := World.height_at(pos.x, pos.z)
 		var over_water := ground > hg + 0.05
+		if hg < CityField.LEVEL + 0.2 and CityField.over(pos.x, pos.z):
+			n = Vector3.UP      # the city is level; the drop at its quays is a wall, not a slope that reaches out over the land
 		var heavy := k.mass / 12000.0
 		for i in 3:
 			var r := basis * (wheels[i] if gear > 0.95 else Vector3(wheels[i].x, k.belly, wheels[i].z))
@@ -280,6 +282,11 @@ func _arcade_force(dt: float) -> Vector3:
 		# Low over the runway with little power the jet settles by itself instead of floating on
 		if settle:
 			out.y = minf(out.y, -(1.2 + wheel_h * 0.2))
+		# The city airport begins at a sea wall: on the way in the jet never sinks lower than it takes to clear it
+		var wall := CityField.to_threshold(pos, vel)
+		if wall > 0.0:
+			var over_wall := pos.y + wheels[1].y - CityField.LEVEL - 5.0
+			out.y = maxf(out.y, clampf(-over_wall / maxf(wall / maxf(speed, 30.0), 0.7), -60.0, 6.0))
 	return (out - vel) * k.mass / dt
 
 func _arcade_turn(w: Vector3) -> Vector3:
@@ -680,4 +687,4 @@ func hit_something(why := "building") -> void:
 
 ## Runway, taxiways and apron roll easily; grass brakes more.
 func _paved(x: float, z: float) -> bool:
-	return absf(z) < 1560.0 and (absf(x) < 24.0 or (x > 0.0 and x < 1500.0))
+	return (absf(z) < 1560.0 and (absf(x) < 24.0 or (x > 0.0 and x < 1500.0))) or CityField.paved(x, z)

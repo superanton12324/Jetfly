@@ -101,11 +101,16 @@ func _challenge() -> void:
 	for k: String in INFO:
 		challenge[k] = n.get(k)
 
-## Guide to the base runway, from either end.
+## Guide to the nearest runway, from either end: the base or the airport of the city.
 func _landing(d: float) -> void:
 	var st := state
+	var city := Game.mode == Game.Mode.FREE_ROAM and st.position.distance_squared_to(CityField.MID) < st.position.distance_squared_to(Vector3.ZERO)
 	var dir := Vector3(0, 0, -1.0 if st.velocity.z <= 0.0 else 1.0)
-	var threshold := Vector3(0, World.layout.base.height, -dir.z * RUNWAY_HALF)
+	var half := RUNWAY_HALF
+	var mid := Vector3(0, World.layout.base.height, 0)
+	if city:
+		dir = Vector3(-1.0 if st.velocity.x <= 0.0 else 1.0, 0, 0); half = CityField.HALF; mid = CityField.MID
+	var threshold := mid - dir * half
 	var touch := threshold + dir * 300.0
 	var along := (touch - st.position).dot(dir)
 	var right := dir.cross(Vector3.UP)
@@ -121,7 +126,7 @@ func _landing(d: float) -> void:
 			landing.alpha = _land_alpha
 		return
 	var w := right * RUNWAY_W * 0.5
-	var far := threshold + dir * RUNWAY_HALF * 2.0
+	var far := threshold + dir * half * 2.0
 	var gates := []
 	if Settings.get_value("assist"):
 		for i in range(1, 6):

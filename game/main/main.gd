@@ -5,6 +5,7 @@ const WORLD_MODULES := {
 	"sky": "res://sky/sky.tscn", "terrain": "res://terrain/terrain.tscn", "water": "res://water/water.tscn",
 	"vegetation": "res://vegetation/vegetation.tscn", "airbase": "res://airbase/airbase.tscn",
 	"landmarks": "res://landmarks/landmarks.tscn", "settlements": "res://settlements/settlements.tscn",
+	"city": "res://city/city.tscn",
 	"ambient": "res://ambient/ambient.tscn", "explore": "res://explore/explore.tscn", "fx": "res://fx/postfx.tscn",
 }
 const PLAY_MODULES := {

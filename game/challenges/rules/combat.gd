@@ -35,6 +35,7 @@ var target: RefCounted
 var lock := 0.0
 var locked := false
 var fire := false                  # tests press these
+var _pad_was := Vector2i.ONE       # shoulder buttons in the last step
 var _status := {}
 var _wave_time := 0.0
 var _pause := 2.0                  # until the next wave
@@ -171,16 +172,18 @@ func hurt(u: RefCounted, damage: int) -> void:
 	_blast(u.pos, u.vel)
 	g.say("%s destroyed   +%d" % [u.name, u.points], 1.8)
 	_words()
-	if left == 0:
-		var bonus := maxi(300 - int(_wave_time), 50) + roundi(150.0 * hull / craft.hits)      # the same for every aircraft, however tough
-		g.score += bonus
-		g.split(wave - 1, WAVES.size())
-		g.progress = wave
-		_pause = 5.0
-		if wave < WAVES.size():
-			hull = mini(hull + 1, craft.hits)
-			g.say("Wave %d cleared   +%d" % [wave, bonus], 3.5)
-			g.objective = "Next wave on its way"
+	if left == 0: _cleared()
+
+func _cleared() -> void:
+	var bonus := maxi(300 - int(_wave_time), 50) + roundi(150.0 * hull / craft.hits)      # the same for every aircraft, however tough
+	g.score += bonus
+	g.split(wave - 1, WAVES.size())
+	g.progress = wave
+	_pause = 5.0
+	if wave < WAVES.size():
+		hull = mini(hull + 1, craft.hits)
+		g.say("Wave %d cleared   +%d" % [wave, bonus], 3.5)
+		g.objective = "Next wave on its way"
 
 func details() -> Array:
 	return [{"label": "Waves cleared", "value": "%d of %d" % [wave if left == 0 else maxi(wave - 1, 0), WAVES.size()]},
@@ -246,8 +249,11 @@ func _keys() -> void:
 	if g.manual:
 		return
 	if Input.is_action_just_pressed("missile"): shoot()
-	if Input.is_action_just_pressed("weapon_next"): next_weapon()
-	if Input.is_action_just_pressed("flare"): drop_flares()
+	# Most gamepads have no paddles: with weapons on board the shoulder buttons do their work
+	var pad := Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER); var pad2 := Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
+	if Input.is_action_just_pressed("weapon_next") or pad and not _pad_was.x: next_weapon()
+	if Input.is_action_just_pressed("flare") or pad2 and not _pad_was.y: drop_flares()
+	_pad_was = Vector2i(int(pad), int(pad2))
 
 func _missile_hit(s: RefCounted) -> void:
 	if s.ours:
@@ -259,11 +265,14 @@ func _missile_hit(s: RefCounted) -> void:
 	if "camera_rig" in Game.jet and Game.jet.camera_rig:
 		Game.jet.camera_rig.jolt(1.5)
 	if hull <= 0:
-		g.fail("You were shot down")
-		if "model" in Game.jet and Game.jet.model.has_method("hit_something"):
-			Game.jet.model.hit_something("missile")
+		_shot_down()
 	else:
 		g.say("You are hit! %d more and you go down" % hull, 2.5)
+
+func _shot_down() -> void:
+	g.fail("You were shot down")
+	if "model" in Game.jet and Game.jet.model.has_method("hit_something"):
+		Game.jet.model.hit_something("missile")
 
 func _missile_lost(s: RefCounted) -> void:
 	_spark(s.pos, 1.5)
@@ -324,6 +333,8 @@ func _rearm(dt: float) -> void:
 		hull = craft.hits
 		g.say("Repaired, rearming", 2.5)
 
+func _bomb_fell(_p: Vector3) -> void: pass
+
 func _bombs_and_flares(dt: float) -> void:
 	for b in _bombs:
 		if not b.live:
@@ -335,6 +346,7 @@ func _bombs_and_flares(dt: float) -> void:
 			b.live = false
 			b.node.visible = false
 			_blast(b.pos)
+			_bomb_fell(b.pos)
 			for u in units:
 				if u.life > 0 and u.pos.distance_to(b.pos) < BLAST:
 					hurt(u, 12)
@@ -369,6 +381,11 @@ func _fly(u: RefCounted, dt: float) -> void:
 		var side := way.cross(Vector3.UP).normalized() * (1.0 if sin(u.home.x) > 0.0 else -1.0)
 		goal = side + Vector3.UP * 0.5 * sin(u.phase * 1.4) + way * 0.2
 		pull = u.pull
+	_steer(u, goal, pull, dt)
+
+## Turns one aircraft towards goal with at most pull g, keeps it off the ground and moves it.
+func _steer(u: RefCounted, goal: Vector3, pull: float, dt: float) -> void:
+	var way: Vector3 = u.vel.normalized()
 	goal = goal.normalized()
 	# Stay clear of the ground, looking four seconds ahead.
 	var ahead: Vector3 = u.pos + u.vel * 4.0
@@ -420,6 +437,12 @@ func tick(dt: float, s: JetState, _from: Vector3) -> void:
 				g.finish(g.score, details())
 				return
 			_next_wave()
+	_fight(dt, s)
+
+func _going() -> bool: return g.phase == g.RUN
+
+## One step of everything that flies, shoots or falls.
+func _fight(dt: float, s: JetState) -> void:
 	_keys()
 	_seek(dt)
 	_rearm(dt)
@@ -434,7 +457,7 @@ func tick(dt: float, s: JetState, _from: Vector3) -> void:
 			u.turning.rotate_y(dt * 1.5)
 		_shoot_back(u, dt)
 	missiles.step(dt, s.position, s.velocity, _missile_hit, _missile_lost)
-	if g.phase != g.RUN:
+	if not _going():
 		return
 	_bombs_and_flares(dt)
 	_owed += dt
@@ -496,6 +519,6 @@ func _tell() -> void:
 
 func frame(_dt: float) -> void:
 	gun.draw()
-	_pip.visible = g.has_aim and g.phase == g.RUN
+	_pip.visible = g.has_aim and _going()
 	if _pip.visible:
 		_pip.position = g.aim_point

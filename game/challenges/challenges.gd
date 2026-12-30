@@ -37,6 +37,7 @@ var show_time := true             # false where only the score counts
 var phase := IDLE
 var c := {}
 var rule: RefCounted
+var gunner: Object                # flight school: the node with gun and hits, for the sound
 var stage: Node3D                 # everything a challenge puts in the world
 var guide: Node3D
 var ghost: Node3D
@@ -76,7 +77,7 @@ func _on_mode() -> void:
 		_restore_settings()
 
 func clear() -> void:
-	phase = IDLE; active = false; rule = null
+	phase = IDLE; active = false; rule = null; gunner = null
 	if stage:
 		stage.queue_free()
 	stage = null; guide = null; ghost = null
@@ -87,8 +88,8 @@ func clear() -> void:
 func begin(id: StringName) -> void:
 	if Game.mode != Game.Mode.CHALLENGE and not manual:
 		return
+	if String(id).begins_with("school_"): return        # flown by school/school.gd, which may have put its own things on the stage by now
 	clear()
-	if String(id).begins_with("school_"): return        # flown by school/school.gd
 	c = Catalog.find(id)
 	if c.is_empty():
 		push_warning("challenges: unknown id %s" % id)

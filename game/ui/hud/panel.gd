@@ -35,6 +35,8 @@ func _process(d: float) -> void:
 static func region_at(x: float, z: float) -> String:
 	if Vector2(x, z).length() < 2600.0:
 		return "The Base"
+	if CityField.named(x, z):
+		return CityField.NAME
 	var w := World.biome_at(x, z)
 	for i in w.size():
 		if w[i] > 0.6:

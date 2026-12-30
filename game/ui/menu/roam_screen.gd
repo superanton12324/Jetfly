@@ -27,7 +27,7 @@ func build() -> void:
 		p.text = Game.SPAWNS[id].name
 		p.heading = Game.SPAWNS[id].heading
 		p.fit()
-		p.left_name = id in [&"runway", &"lagoon"]
+		p.left_name = id in [&"runway", &"lagoon", &"volcano"]
 		p.focus_entered.connect(func(): select(id))
 		p.pressed.connect(func(): if not Widget.mouse_live: fly.grab_focus())
 		pins[id] = p

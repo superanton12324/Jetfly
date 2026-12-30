@@ -12,7 +12,7 @@ const LOOPS := {                      # file: bus
 	"eng_intake": "JetOut", "prop_engine": "JetOut", "prop_wash": "JetOut", "fan_buzz": "JetOut", "cp_hum": "Engine", "wind_rush": "Air", "wind_aoa": "Air", "buffet": "Air", "airbrake": "Air",
 	"roll": "Air", "hydraulics": "Effects", "canopy_motor": "Effects", "gun": "Effects", "lock": "Effects", "fire": "World",
 	"amb_base": "World", "amb_wind": "World", "amb_waves": "World", "amb_birds": "World", "amb_crickets": "World",
-	"amb_rain": "World", "amb_fall": "World"}
+	"amb_rain": "World", "amb_fall": "World", "amb_city": "World"}
 const WARN := {"PULL UP": "warn_pullup", "STALL": "warn_stall", "GEAR": "warn_gear", "TURN BACK": "warn_turn"}
 const MUSIC := {"menu": 5.0, "roam": 1.0, "challenge": 2.5}  # trim in dB
 const UI_GAIN := {"hover": -9.0, "click": -4.0, "back": -4.0, "start": -1.0, "medal": 0.0}
@@ -564,18 +564,19 @@ func _challenge(flying: bool, dt: float) -> void:
 		return
 	# The gun lives in the rules of the target challenge
 	var gun: Variant = null
-	if _info.rule and "gun" in _info.rule and is_instance_valid(_info.rule.gun):
-		gun = _info.rule.gun
-	var fire: bool = gun != null and gun.firing and _info.phase == 2
+	var src: Object = _info.rule if _info.rule else _info.gunner      # gunner: the balloon range of the flight school
+	if is_instance_valid(src) and "gun" in src and is_instance_valid(src.gun):
+		gun = src.gun
+	var fire: bool = gun != null and gun.firing and _info.phase in [0, 2]      # 0: the school flies, the challenge rests
 	if fire:
 		_want("gun", 0.9, Fleet.current().gun_pitch)
 	elif _rounds:
 		sfx("gun_tail", -1.5, Fleet.current().gun_pitch)
 	_rounds = fire
-	if gun and "hits" in _info.rule:
-		if _info.rule.hits > _hits:
+	if gun and "hits" in src:
+		if src.hits > _hits:
 			sfx("hit", -5.0, randf_range(0.9, 1.12), 0.05)
-		_hits = _info.rule.hits
+		_hits = src.hits
 	# Radar: ticks that come faster, then a steady tone
 	var x: float = _info.exposure
 	if x > 0.05:
@@ -615,7 +616,7 @@ func _world(cam: Camera3D, s: JetState, along: bool, dt: float) -> void:
 	if Game.mode == Game.Mode.MENU:
 		hide_ = 0.45
 	for n: String in _amb:
-		_want(n, _amb[n] * (hide_ if n != "amb_rain" else maxf(hide_, 0.5)))
+		_want(n, _amb[n] * (hide_ if n != "amb_rain" and n != "amb_city" else maxf(hide_, 0.5)))
 	var f: AudioEffectLowPassFilter = _lpf["World"]
 	f.cutoff_hz = lerpf(20000.0, 1500.0, _inside)
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("World"), linear_to_db(lerpf(1.4, 0.6, _inside)))
@@ -647,6 +648,12 @@ func _look_around(p: Vector3) -> void:
 	_amb["amb_waves"] = exp(-h / 160.0) * (0.7 * shore + 0.3 * sea + 0.12 * fresh)
 	_amb["amb_wind"] = 0.12 + 0.5 * minf(b[1] + 0.6 * b[5] + 0.35 * b[2] + 0.35 * b[3], 1.0) + 0.3 * smoothstep(200.0, 1500.0, h) + 0.35 * storm
 	_amb["amb_base"] = 0.4 * on_base * exp(-h / 220.0)
+	# The city is heard from a few kilometres away; close to the streets it fills everything
+	var town := CityField.inside(p.x, p.z)
+	var away := maxf(Vector2(maxf(absf(p.x + 4000.0) - 1700.0, 0.0), maxf(absf(p.z - 12450.0) - 1900.0, 0.0)).length(), maxf(h - 60.0, 0.0) * 1.6)
+	_amb["amb_city"] = (0.16 * exp(-away / 900.0) + 0.55 * town * exp(-h / 170.0)) * lerpf(1.0, 0.7, night)
+	if town > 0.0:
+		_amb["amb_birds"] *= 1.0 - 0.8 * town; _amb["amb_crickets"] *= 1.0 - 0.9 * town
 	_amb["amb_rain"] = 0.75 * storm * (1.0 - smoothstep(1500.0, 2400.0, p.y))
 	var best := 0.0
 	for w: Array in _falls:

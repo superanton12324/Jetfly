@@ -6,6 +6,7 @@ global uniform sampler2D g_biome_b : filter_linear, repeat_disable;
 global uniform sampler2D g_aux : filter_linear, repeat_disable;
 global uniform sampler2D g_water : filter_nearest, repeat_disable;
 uniform vec4 area = vec4(-16384.0, -16384.0, 32768.0, 32768.0); // x, z, width, height in metres
+uniform sampler2D city : source_color, filter_linear_mipmap, repeat_disable, hint_default_transparent;      // city/data/map.res, lit by itself
 const float SIZE = 32768.0;
 const vec3 SUN = vec3(-0.56, 0.60, -0.57);
 
@@ -63,5 +64,7 @@ void fragment() {
 	}
 	col *= light;
 	col = mix(vec3(dot(col, vec3(0.3, 0.6, 0.1))), col, 0.86) * 0.82;
+	vec2 cu = (p - vec2(-6144.0, 9984.0)) / vec2(6144.0, 4864.0); vec4 town = texture(city, cu);
+	if (all(greaterThan(cu, vec2(0.0))) && all(lessThan(cu, vec2(1.0)))) col = mix(col, town.rgb, town.a);
 	COLOR = vec4(pow(col, vec3(1.0 / 2.2)), 1.0);
 }

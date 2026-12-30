@@ -5,7 +5,7 @@ const S := preload("res://ui/shared/style.gd")
 const MARK := "user://prepared.cfg"
 const NAMES := {
 	"sky": "sky", "terrain": "land", "water": "sea and rivers", "vegetation": "forests", "airbase": "air base",
-	"landmarks": "landmarks", "settlements": "towns", "ambient": "birds and weather", "explore": "secrets", "fx": "effects",
+	"landmarks": "landmarks", "settlements": "towns", "city": "the big city", "ambient": "birds and weather", "explore": "secrets", "fx": "effects",
 	"jet": "jet", "challenges": "challenges", "hud": "instruments", "menu": "hangar", "audio": "sound", "school": "flight school",
 }
 var first := false

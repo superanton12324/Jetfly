@@ -26,7 +26,7 @@ func _aim() -> void:
 ## Diamond on the next point, or an arrow towards it when it is outside the picture.
 func _next_point() -> void:
 	var info: Dictionary = hud.challenge
-	if info.is_empty() or not info.has_next or not hud.combat.is_empty():
+	if info.is_empty() or not info.has_next or String(hud.combat.get("target_name", "")) != "":      # a target in the seeker has its own box
 		return
 	var dist: float = st.position.distance_to(info.next_point)
 	var c := Color(S.ACCENT, 0.95)

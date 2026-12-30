@@ -20,6 +20,10 @@ func _paint() -> void:
 
 func _score(w: Dictionary) -> void:
 	var p := Vector2(minf(56.0, size.x * 0.04), 62.0 + hud.safe_top)
+	if w.has("heading"):                     # combat school: the lesson, what is left, and how much the jet can still take
+		label(p, String(w.heading).to_upper(), 34, S.TEXT, -1, S.display())
+		label(p + Vector2(0, 32), String(w.left_text), 20, S.ACCENT, -1, S.bold())
+		return
 	label(p, "WAVE %d" % int(w.get("wave", 1)), 34, S.TEXT, -1, S.display())
 	var n := int(w.get("enemies_left", 0))
 	label(p + Vector2(0, 32), "%d %s left" % [n, "enemy" if n == 1 else "enemies"], 20, S.ACCENT, -1, S.bold())

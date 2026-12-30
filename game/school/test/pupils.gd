@@ -91,7 +91,7 @@ func _pilot() -> void:
 	if st.on_ground and g.goal.kind in ["faster", "airborne"]:      # as pilot.gd does with the key held
 		m.throttle = 1.0; m.afterburner_on = true
 		if m.speed > 78.0: m.stick.y = 0.6
-		if who == "clumsy" and step_t < 25.0: m.throttle = 0.35; m.afterburner_on = false; m.stick.y = 0.0; m.rudder = 0.5 if m.speed < 60.0 else 0.0
+		if who == "clumsy" and step_t < 25.0: m.throttle = 0.35; m.afterburner_on = false; m.stick.y = 0.0; m.rudder = 0.5 * clampf(1.0 - m.speed / 40.0, 0.1, 1.0) if m.speed < 60.0 else 0.0
 		return
 	var k: String = g.goal.kind; var s: Dictionary = g.goal.s; var clumsy := who == "clumsy"
 	var key := "%d" % g.index

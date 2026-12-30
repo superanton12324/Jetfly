@@ -34,3 +34,45 @@ In a lesson's `say`, a line with `*` is a story: it waits until all instructions
 ## Tests (tools/gd script res://school/test/...)
 `parse.gd`; `pupils.gd -- [--who=good,clumsy,idle] [--lesson=n] [--talk]` flies every lesson; `river.gd` clearance in lesson 4; `taxi.gd` steering on the ground;
 `pages.gd` menu by keyboard and gamepad; `cost.tscn` (perf) what it costs; `life.gd -- --test --mode=menu --only=jet,challenges,hud,menu,audio,explore,school` restart, crash, pause, card, menu. `look.tscn` (run) sets up pictures. Tests must set the paths of SchoolSave AND ExploreSave.
+
+## Handover (30 December, stopped half way on request)
+**Done and in the game:** the 8 old lessons, checked with the default steering (`arcade`). Hooks for the combat school in shared files (list below). No new lesson is in the menu, no new line in `lines.json`, no recording made.
+**Written, parses, never run in play:** `range.gd` (weapons, targets, corked rockets for combat lessons; extends challenges/rules/combat.gd), `foe.gd` (13 targets), `junk.gd` (their models, nobody has looked at them yet), `fireworks.gd`, `tricks.gd` (lent smoke and horn). Nothing loads them, `range.gd` calls functions `school.gd` does not have yet.
+**Designed only:** `plan/lessons_plan.txt` (7 combat lessons, lessons 9 to 12, new goal kinds, grading) and `plan/lines_plan.txt` (all new lines, first draft). The game does not read `plan/`.
+
+### What is left, in this order
+1. `school.gd`: make a `range.gd` node per combat lesson (`c.stage` = new Node3D under the challenges node, `info().rule = range`, `range.g = info()`, `range.c = {"speed": 200}`, `range.school = self`, `prepare()`); on each step `begin_step`, each tick `step_all`, each frame `frame`, on leaving `clear_step` and rule = null. challenges.gd `begin()` already leaves `school_` ids alone. Add the functions listed at the end of lessons_plan.txt.
+2. `goals.gd`, `coach.gd`, `hud.gd`: the new kinds. `lessons.gd`: `list(combat)`, `is_combat(id)`, `find` and `index` for both schools; put the lessons in one by one, each only when its pupil test passes. Ids school_1 to school_8 keep their meaning; school_9 is flown between 3 and 4.
+3. school_12 needs the airliner: exception in fleet/fleet.gd `allowed()` and `flown()`. school_11 sets time and weather with save=false and puts them back. ui/hud/hud.gd `_landing` shows the landing guide only for school_6 and school_8: add 11, 12, c7.
+4. Menu: "Combat School" beside "Flight School", one page script for both, progress, minutes, what you learn, "recommended next"; pause text and card. Then `test/pages.gd`, `test/life.gd`, `ui/menu/test/tour.gd` and playtest count menu steps and must be changed.
+5. main/warmup.gd: explosion, combat/missiles.gd, the paint shader on junk meshes, fireworks. Check with playtest/hitch (limit 120 ms).
+6. Pupils for all lessons, pictures of every lesson, cost, all 16 courses.
+7. Voice last. Lines into `lines.json`, open VoiceStudio (port 3900), then from `game/`, with `PY=~/Documents/HTML/VoiceStudio/project/.venv/bin/python`: `nice -n 15 $PY school/voice/build.py speak`, then `listen`, `check`, `speak` again for the wrong ones, `radio`, and `tools/gd import`. Takes in the app before this work: 169; the guard stops at 190, and there are about 150 new lines, so watch that every take is removed again.
+
+### Every control and the lesson that teaches it (plan = not built)
+| Action | Lesson | | Action | Lesson |
+|-|-|-|-|-|
+| turn_left, turn_right | 2 | | camera_next | plan 9 |
+| pitch_up, pitch_down | 1, 3, 4 | | look_back | plan 9, c6 |
+| roll_left, roll_right | 5 | | free_look | plan 9 |
+| yaw_left, yaw_right (nose wheel) | plan 12 | | fire | 7, plan c1, c2 |
+| throttle_up | 1, 3 | | missile | plan c3 (missile), c4 (bomb) |
+| throttle_down | 3, 6 | | weapon_next | plan c3, c4 (horn in 10) |
+| afterburner | 3 | | flare | 7, plan c5 (smoke in 10) |
+| brake | 6, plan 3 (in the air) | | restart | plan 10 |
+| gear | 1, 6 (automatic), plan 12 by hand | | pause | plan 10 |
+| flaps | plan 12 | | H (photo, not in controls.gd) | plan 9 |
+Also planned: round map 9, radio call and logbook 10, night and storm 11, changing aircraft 12. There is no autopilot and no replay.
+
+### Changed outside game/school
+`challenges/rules/combat.gd` (tick split into `_fight`, `_steer`, `_cleared`, `_shot_down`, `_going`, `_bomb_fell`; gamepad LB = next weapon, RB = flares), `challenges/challenges.gd` (`gunner`; `begin()` leaves school ids alone), `audio/audio.gd` (gun sound from `gunner`), `flight/pilot.gd` (rudder weaker with speed on the ground), `flight/controls.gd` (two gamepad texts), `ui/hud/guide.gd` (arrow to enemies without a name tag), `ui/hud/combat.gd` (`heading`, `left_text`).
+
+### Known faults
+* On the ground, turn key or full rudder held for 12 s at a third of the throttle, or both together for 2 s, still tips the jet over at 31 to 39 m/s (`test/taxi.gd`). It did so before too; half rudder is cured. Not at full throttle.
+* The controls list says the mouse wheel changes speed; with the default steering it does nothing.
+* Starting Combat from the menu gave one frame of 143 ms at the change (hitch.gd); the start of school_7 gave none.
+
+### Tested at this point
+Headless: `parse.gd`, `pupils.gd` (8 lessons, good, clumsy, idle), `life.gd`, `pages.gd`, challenges `combat_test.gd`, `lifecycle.gd` (16 challenges), `validate.gd` (11 flown courses; courses.json untouched): 0 problems.
+In a window: menu, then Combat, and menu, then school_7, 32 s each with nobody flying: no script errors.
+Not tested: gun sound in lesson 7 by ear, LB and RB with a real gamepad, the new arrow and texts in the combat HUD by eye.
