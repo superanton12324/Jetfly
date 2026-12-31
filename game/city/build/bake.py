@@ -133,10 +133,11 @@ def rows(p, r, names, ends=(low.corner_flat, low.court_flat, low.corner_flat, lo
             for k, n, s in lots(q, (24, 34), r, 1): make(r.choice(ends), k, c + ("" if n else "N") + ("" if s else "S"), r)
         else: make(r.choice(ends), q, c, r)
     for q, c, d in ((clip(M, 0, 1, b[1] + depth), "S", 0), (clip(M, 0, -1, -(b[3] - depth)), "N", 1)):
-        n = r.choice(names); run = 0
+        n = r.choice(names); run = 0; low.face[0] = "N" if d == 0 else "S"
         for k, f, l in lots(q, lot, r):
             if run <= 0: n = r.choice(names); run = r.randrange(1, 7)
             run -= 1; c2 = "WE" + ("" if d == 0 and False else ""); m = bounds(k); k2 = clip(k, 0, 1, m[3] - r.choice((0, 0, 1.5, 3))) if d == 0 else clip(k, 0, -1, -(m[1] + r.choice((0, 0, 1.5, 3)))); make(n, k2 or k, c2, r)
+        low.face[0] = None
     if r.random() < .8: trees.append((r.uniform(b[0] + e0 + 6, b[2] - e1 - 6), (b[1] + b[3]) / 2, 1)); trees.append((r.uniform(b[0] + e0 + 6, b[2] - e1 - 6), (b[1] + b[3]) / 2 + 1, 1))
 def highs(p, t, r):
     """A block of towers with some old low houses left between them."""

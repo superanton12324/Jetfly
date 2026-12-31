@@ -4,6 +4,7 @@
 import os, sys, json, shutil
 import numpy as np
 from plan import *
+import suburb
 here = os.path.dirname(os.path.abspath(__file__)); G = os.path.join(here, "..", ".."); M = G + "/world/maps/"; B = G + "/world/base/city_before/"
 FILES = ["height.bin", "height_max.bin", "water.bin", "aux.bin", "biome_a.bin", "biome_b.bin", "land_a.bin", "land_b.bin", "land.json"]
 os.makedirs(B, exist_ok=True)
@@ -27,6 +28,7 @@ def new_height(h, X, Z):
     # hills come down to the level of the city over some hundred metres
     d = np.maximum(np.minimum(land, sdf(CARVE, X, Z) + 25), 0)
     reach = 355 + 330 * ss(12000, 12600, Z) * ss(-2600, -1500, X)
+    reach = np.maximum(reach, 355 + 645 * ss(11000, 11500, Z) * ss(14300, 13900, Z) * ss(-2300, -2000, X)); reach = np.maximum(reach, 355 + 335 * ss(10200, 10040, Z) * ss(-5650, -5400, X) * ss(-2700, -2950, X))      # gentle hills for the suburbs
     k = ss(0, 1, np.minimum(d / reach, 1)); k = k * k * (3 - 2 * k) * .5 + k * .5
     out = np.where(h > LEVEL, LEVEL + (h - LEVEL) * k, np.where(land < 40, np.maximum(h, LEVEL), h))
     out = np.where(land <= 8, LEVEL, out)
@@ -53,6 +55,9 @@ n = 4096; j, i, X, Z = win(n); H0 = load("height.bin", n, "<f4"); H = H0.copy();
 edge = np.abs(H - H0); changed = edge > 1e-4
 H = np.where(changed, H, H0)
 isl, land, wet = shapes(X, Z)
+W_ = np.fromfile(B + "water.bin", "<f4").reshape(2048, 2048); in_water = lambda x, z: W_[int((z + S / 2) / 16), int((x + S / 2) / 16)] > H[int((z + S / 2) / 8), int((x + S / 2) / 8)] - 1 or H[int((z + S / 2) / 8), int((x + S / 2) / 8)] < 4
+STREETS, LOTS = suburb.plan(H, in_water, json.load(open(B + "land.json")))
+m = np.clip(suburb.spread(suburb.stamp(LOTS, n, 14.0), 10) * 1.6, 0, 1); m[j, i] *= ss(4, 40, np.minimum(isl, land)); H = (H + (suburb.spread(H, 14) - H) * m).astype(np.float32); changed = np.abs(H - H0) > 1e-4; H = np.where(changed, H, H0)
 # water: sea level wherever the ground is below it. A water texel is 2 x 2 height texels.
 W0 = load("water.bin", 2048, "<f4"); W = W0.copy(); c2 = changed.reshape(2048, 2, 2048, 2).any((1, 3)); lowest = H.reshape(2048, 2, 2048, 2).min((1, 3))
 W = np.where(c2, np.where(lowest < 0, 0, -1000), W0).astype("<f4")
@@ -72,18 +77,23 @@ kb = k * ss(-6560, -6420, X2)[..., None]
 A0, A = put("biome_a.bin", lambda a: a + (np.array([255, 0, 0, 0.]) - a) * kb); B0, B1 = put("biome_b.bin", lambda a: a * (1 - kb))
 Bz = np.where(X2 > -6420, 1, 0)
 X0, X1 = put("aux.bin", lambda a: np.stack([a[..., 0] * (1 - kb[..., 0]), a[..., 1] + (255 - a[..., 1]) * kb[..., 0], a[..., 2] * (1 - kb[..., 0]), np.where(PK, 255 * wood, a[..., 3] * (1 - kb[..., 0]))], -1))
+HOMES = suburb.stamp(LOTS, 2048); GARDEN = np.clip(suburb.spread(suburb.stamp(LOTS, 2048, 10.0), 2) * 1.3, 0, 1)
+X1 = np.stack([X1[..., 0] * (1 - GARDEN), X1[..., 1] + (255 - X1[..., 1]) * GARDEN, X1[..., 2], X1[..., 3] * (1 - .8 * GARDEN)], -1).astype(np.uint8)
 D0, D1 = put("land_b.bin", lambda a: np.stack([np.where(np.minimum(I2, L2) < 40, 29, a[..., 0]), a[..., 1] + (110 - a[..., 1]) * kb[..., 0], a[..., 2] * (1 - kb[..., 0]), np.maximum(a[..., 3], 255 * ss(30, 0, np.minimum(I2, L2)) * ~PK)], -1))
+D1[..., 0] = np.maximum(D1[..., 0], 105 * GARDEN).astype(np.uint8); D1[..., 3] = np.maximum(D1[..., 3], 255 * HOMES).astype(np.uint8)
 # streams and tracks inside the site go
 moved = np.zeros((n, n), bool); moved[j, i] = (np.minimum(np.minimum(isl, land), sdf(CARVE, X, Z)) < 60) & (X > -6420)
-La0 = load("land_a.bin", n, np.uint8, 4); La = La0.copy(); La[moved] = [255, 0, 255, 0]
+La0 = load("land_a.bin", n, np.uint8, 4); La = La0.copy(); La[moved] = [255, 0, 255, 0]; dry = moved | (m > .25); La[dry, 2] = 255; La[dry, 3] = 0      # no streams through the gardens
 pp = np.full((n, n), 1e9); ww = np.zeros((n, n)); q = park_in(X, Z) > -8
 for wd, pts in PATHS:
     d = path_dist(X, Z, pts); b = d - wd < pp[j, i] - ww[j, i]; pp[j, i] = np.where(b, d, pp[j, i]); ww[j, i] = np.where(b, wd, ww[j, i])
 La[j, i, 0] = np.where(q, np.clip(pp[j, i] / 64, 0, 1) * 255, La[j, i, 0]); La[j, i, 1] = np.where(q, ww[j, i] / 16 * 255, La[j, i, 1])
-J = json.load(open(B + "land.json")); gone = lambda p: moved[int((p[2] + S / 2) / 8), int((p[0] + S / 2) / 8)]
+suburb.roads_into(La, STREETS)
+J = json.load(open(B + "land.json")); gone = lambda p: moved[int((p[2] + S / 2) / 8), int((p[0] + S / 2) / 8)]; filled = lambda p: dry[int((p[2] + S / 2) / 8), int((p[0] + S / 2) / 8)]
+def level(p): return float(H[int((p[2] + S / 2) / 8), int((p[0] + S / 2) / 8)] - H0[int((p[2] + S / 2) / 8), int((p[0] + S / 2) / 8)])
 out = []; cut = 0
 for r in J["streams"]:
-    keep = [not gone(p) for p in r["points"]]
+    keep = [not filled(p) for p in r["points"]]
     if all(keep): out.append(r); continue
     cut += 1; best = (0, 0); a = None
     for q, v in enumerate(keep + [False]):
@@ -97,8 +107,14 @@ for r in J["streams"]:
         out.append(r)
 print("streams cut", cut, "gone", len(J["streams"]) - len(out)); J["streams"] = out
 for q in ("culverts", "outfalls"):
-    a = len(J[q]); J[q] = [c for c in J[q] if not gone(c["pos"])]; print(q, "gone", a - len(J[q]))
-def level(p): return float(H[int((p[2] + S / 2) / 8), int((p[0] + S / 2) / 8)] - H0[int((p[2] + S / 2) / 8), int((p[0] + S / 2) / 8)])
+    a = len(J[q]); J[q] = [c for c in J[q] if not filled(c["pos"])]; print(q, "gone", a - len(J[q]))
+for r in J["streams"]:
+    low = 1e9
+    for p in r["points"]: p[1] = round(p[1] + level(p), 2)
+    y0, y1 = r["points"][0][1], r["points"][-1][1]      # and water never runs uphill
+    for p in (r["points"] if y0 >= y1 else r["points"][::-1]): low = p[1] = min(low, p[1])
+for c in J["culverts"]:
+    for p in [c["pos"]] + c["ends"]: p[1] = round(p[1] + level(p), 2)
 for r in J["roads"]:
     for p in r["points"]: p[1] += level(p)      # tracks on the slopes follow the ground
     q = [[round(v) for v in p] for p in r["points"] if gone(p)]
@@ -106,6 +122,10 @@ for r in J["roads"]:
 for l in J["lots"]:
     l["pos"][1] += level(l["pos"])
     if gone(l["pos"]): print("HOUSE in the site", l)
+hy = lambda x, z: round(float(H[int((z + S / 2) / 8), int((x + S / 2) / 8)]), 2)
+for s in STREETS: J["roads"].append({"kind": "street", "width": suburb.W, "points": [[round(x, 1), hy(x, z), round(z, 1)] for x, z in s["p"]], "bridges": [], "town": "brasswick"})
+for l in LOTS: l["pos"] = [round(l["pos"][0], 1), hy(l["pos"][0], l["pos"][2]), round(l["pos"][2], 1)]; J["lots"].append(l)
+print("suburbs:", len(STREETS), "streets", len(LOTS), "lots")
 # highest-point pyramid
 hm0 = np.fromfile(B + "height_max.bin", "<f4"); m = H.reshape(1024, 4, 1024, 4).max((1, 3)); mips = [m]
 while mips[-1].shape[0] > 1: q = mips[-1].shape[0] // 2; mips.append(mips[-1].reshape(q, 2, q, 2).max((1, 3)))

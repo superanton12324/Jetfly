@@ -15,29 +15,44 @@ def shed_top(p, y, r, a):
     """Stair head, chimneys and small things on a house roof."""
     b = bounds(p); w, d = b[2] - b[0], b[3] - b[1]; x = r.uniform(b[0] + 2, b[2] - 5) if w > 8 else b[0] + 2; z = r.uniform(b[1] + 2, b[3] - 6) if d > 9 else b[1] + 2; q = clip_to(rect(x, z, x + 2.6, z + 4), p)
     if q: prism(q, y, y + 2.7, *a, kind=BLANK, hard=False, s=1)
-    for i in range(r.randrange(3)): x, z = r.uniform(b[0] + 1, b[2] - 1), r.uniform(b[1] + 1, b[3] - 1); inside(p, x, z, 1) and put(r.choice(("ac", "vent", "vent")), x, y, z, 0, r.uniform(.5, .9), c=(r.random(), 0, 0, 0))
-def front(closed, prefer="SNEW"): return next((d for d in prefer if d not in closed), "S")
+    for i in range(r.randrange(1, 5)): x, z = r.uniform(b[0] + 1, b[2] - 1), r.uniform(b[1] + 1, b[3] - 1); inside(p, x, z, 1) and put(r.choice(("ac", "vent", "vent")), x, y, z, 0, r.uniform(.4, .8), c=(r.random(), 0, 0, 0))
+    for i in range(r.randrange(1, 4)):      # chimneys stand at the walls between two houses
+        x = r.choice((b[0] + .7, b[2] - .7)); z = r.uniform(b[1] + 2, b[3] - 2); q = rect(x - .45, z - .8, x + .45, z + .8)
+        if inside(p, x, z, .5): prism(q, y, y + r.uniform(1.6, 3.0), *a, kind=BLANK, hard=False, s=1)
+    if r.random() < .55:      # a skylight
+        x, z = r.uniform(b[0] + 1.5, max(b[2] - 3.5, b[0] + 1.6)), r.uniform(b[1] + 1.5, max(b[3] - 4.5, b[1] + 1.6)); q = clip_to(rect(x, z, x + 1.8, z + 3), p)
+        if len(q) == 4: prism(q, y, y + .55, *a, kind=TRIM, roof=DARK, hard=False, s=1)
+    if r.random() < .16:      # somebody has a garden up here
+        for i in range(r.randrange(2, 6)): x, z = r.uniform(b[0] + 1.5, b[2] - 1.5), r.uniform(b[1] + 1.5, b[3] - 1.5); inside(p, x, z, 1.2) and put("planter", x, y, z, r.choice((0, 1.57)), r.uniform(.6, 1.1), c=(r.random(), 0, 0, 0))
+face = [None]      # the side of the street for a row of houses
+def front(closed, prefer="SNEW"): return face[0] if face[0] and face[0] not in closed else next((d for d in prefer if d not in closed), "S")
 def at_front(p, d):
     """Middle of the side facing d, its length, and the yaw that turns a model's +z outward."""
     b = bounds(p); cx, cz = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
     return {"S": (cx, b[3], b[2] - b[0], 0.0), "N": (cx, b[1], b[2] - b[0], math.pi), "E": (b[2], cz, b[3] - b[1], math.pi / 2), "W": (b[0], cz, b[3] - b[1], -math.pi / 2)}[d]
 def along(p, d, u):
     x, z, l, yaw = at_front(p, d); return (x + u * math.cos(yaw), z - u * math.sin(yaw), yaw)
+last = [None]
 def house(p, closed, r, names, fl, cornice=1.0, parap=.9):
-    s = ID[r.choice(names)]; from_ = __import__("styles").S[s]["b"]; a = (s, r.random(), r.random()); H = fl * from_[1] + 1.2; prism(p, G, G + H, *a, blank=blank(p, closed)); parapet(p, G + H, parap, *a)
+    s = ID[r.choice(names)]; from_ = __import__("styles").S[s]["b"]; a = (s, r.random(), r.random()); H = fl * from_[1] + 1.2; b = bounds(p); d = b[3] - b[1]
+    if face[0] in ("N", "S") and "W" in closed and "E" in closed and d > 13 and b[2] - b[0] < 14 and len(p) == 4:      # the back of a row house is narrower and often lower
+        k = d * r.uniform(.56, .74); side_ = r.random() < .5; w = (b[2] - b[0]) * r.uniform(.40, .64); lo = G + H - r.choice((0, 0, 1, 1, 2)) * from_[1]; s0 = face[0] == "S"
+        z0, z1 = (b[1], b[3] - k) if s0 else (b[1] + k, b[3]); x0 = b[0] if side_ else b[2] - w; w_ = clip_to(rect(x0, z0, x0 + w, z1), p); p = clip(p, 0, -1, -z1) if s0 else clip(p, 0, 1, z0)
+        if w_: prism(w_, G, lo, *a, blank=blank(w_, "W" if side_ else "E")); parapet(w_, lo, .5, *a)
+    prism(p, G, G + H, *a, blank=blank(p, closed)); parapet(p, G + H, parap, *a); last[0] = p
     if cornice: ledge(p, G + H - .5, 1.1, .55 * cornice, *a)
     return a, G + H
 
 def tenement(p, c, r):
-    a, y = house(p, c, r, ["red_brick", "brown_brick", "yellow_brick", "red_brick", "white_brick"], r.choice((5, 5, 6, 6, 7))); shed_top(p, y, r, a); d = front(c); x, z, l, yaw = at_front(p, d)
+    a, y = house(p, c, r, ["red_brick", "brown_brick", "yellow_brick", "red_brick", "white_brick"], r.choice((5, 5, 6, 6, 7))); p = last[0]; shed_top(p, y, r, a); d = front(c); x, z, l, yaw = at_front(p, d)
     if r.random() < .75 and l > 6: put("escape", *(lambda q: (q[0], G + 4.4, q[1], q[2]))(along(p, d, r.uniform(-l * .2, l * .2))), 1, (y - G - 5) / 13.0, 1, c=(r.random(), 0, 0, 0))
     if r.random() < .30: b = bounds(p); put("tank", (b[0] + b[2]) / 2, y, (b[1] + b[3]) / 2, r.random() * 3, r.uniform(.8, 1.1), c=(r.random(), 0, 0, 0))
     if r.random() < .5: q = along(p, d, 0); put("awning", q[0], G + 2.9, q[1], q[2], min(l / 6, 2.2), 1, 1, c=(r.random(), 0, 0, 0))
 def brownstone(p, c, r):
-    a, y = house(p, c, r, ["brownstone", "brownstone", "red_brick"], r.choice((4, 4, 5)), 1.1); shed_top(p, y, r, a); d = front(c); x, z, l, yaw = at_front(p, d); q = along(p, d, l * .22); put("stoop", q[0], G, q[1], q[2], 1, c=(r.random(), 0, 0, 0))
+    a, y = house(p, c, r, ["brownstone", "brownstone", "red_brick"], r.choice((4, 4, 5)), 1.1); p = last[0]; shed_top(p, y, r, a); d = front(c); x, z, l, yaw = at_front(p, d); q = along(p, d, l * .22); put("stoop", q[0], G, q[1], q[2], 1, c=(r.random(), 0, 0, 0))
 def terrace(p, c, r):
     """Low row house with a bay window."""
-    a, y = house(p, c, r, ["red_brick", "white_brick", "brown_brick", "yellow_brick"], r.choice((2, 3, 3)), .8); d = front(c); x, z, l, yaw = at_front(p, d); F = Frame((x, 0, z), yaw); w = min(l * .26, 1.8); q = [tuple(F((u, 0, v))[[0, 2]]) for u, v in ((-l * .2 - w, -.1), (-l * .2 - w * .6, 1.1), (-l * .2 + w * .6, 1.1), (-l * .2 + w, -.1))]
+    a, y = house(p, c, r, ["red_brick", "white_brick", "brown_brick", "yellow_brick"], r.choice((2, 3, 3)), .8); p = last[0]; d = front(c); x, z, l, yaw = at_front(p, d); F = Frame((x, 0, z), yaw); w = min(l * .26, 1.8); q = [tuple(F((u, 0, v))[[0, 2]]) for u, v in ((-l * .2 - w, -.1), (-l * .2 - w * .6, 1.1), (-l * .2 + w * .6, 1.1), (-l * .2 + w, -.1))]
     prism(q, G, y - 1, *a, hard=False, s=1); q = along(p, d, l * .25); put("stoop", q[0], G, q[1], q[2], .8, .6, .8, c=(r.random(), 0, 0, 0)); shed_top(p, y, r, a)
 def corner_flat(p, c, r):
     a, y = house(p, c, r, ["yellow_brick", "red_brick", "buff", "limestone", "brown_brick"], r.randrange(8, 13), 1.3, 1.2); ledge(p, G + 8, .6, .4, *a); ledge(p, y - 8, .5, .35, *a); plant(p, y, r, a); b = bounds(p); put("tank", b[0] + (b[2] - b[0]) * r.uniform(.3, .7), y, b[1] + (b[3] - b[1]) * r.uniform(.3, .7), r.random() * 3, r.uniform(1, 1.35), c=(r.random(), 0, 0, 0))

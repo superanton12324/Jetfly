@@ -58,6 +58,7 @@ static func choose(P, list: Array, w: float, d: float) -> Array:
 	return [best, clampf(bs, 0.72, 1.0)]
 
 static func who(l: Dictionary) -> String:
+	if l.town == "brasswick": return "kingsford"
 	return l.town if l.town in ["kingsford", "saltmouth"] else l.region
 
 static func lot(P, l: Dictionary, i: int) -> void:
@@ -157,6 +158,7 @@ static func home(P, l: Dictionary, t: Transform3D, key: String, st: Array) -> vo
 static func row(P, l: Dictionary, t: Transform3D, key: String, st: Array, i: int) -> void:
 	var tp = Vector2(-2128, 5872) if l.town == "kingsford" else Vector2(-5520, 1712)
 	var far: float = Vector2(l.pos[0], l.pos[2]).distance_to(tp) / (520.0 if l.town == "kingsford" else 400.0)
+	if l.town == "brasswick": far = 0.2 if i % 3 else 0.5
 	var list = ["row_2", "row_2", "row_3", "row_4", "row_2", "row_3"] if far < 0.33 else (["row_1", "row_2", "row_3", "row_5", "row_1"] if far < 0.6 else ["row_1", "row_1", "row_5", "row_5", "row_3"])
 	var id: String = P.pick(list)
 	var s = Vector3(1, P.r.randf_range(0.95, 1.06), (l.w + 0.03) / 9.0)

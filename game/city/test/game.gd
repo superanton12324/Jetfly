@@ -39,7 +39,7 @@ func do_runs() -> void:
 
 func do_crash() -> void:
 	await _start("light", &"city")
-	var hits := {"The Plumb Line": [[-4568, 220, 11700], [-4568, 220, 12600]], "bridge deck": [[-6200, 46, 12100], [-6200, 46, 11200]], "low house": [[-2300, 200, 11300], [-2210, 14, 12600]],
+	var hits := {"The Plumb Line": [[-4568, 220, 11700], [-4568, 220, 12600]], "bridge deck": [[-6200, 46, 12100], [-6200, 46, 11200]], "low house": [[-2300, 200, 11300], [-2210, 9, 12040]],
 		"Gate House leg": [[-4640, 40, 14300], [-4650, 40, 13200]], "suspension tower": [[-5790, 120, 12100], [-5790, 120, 11200]], "airliner": [[-2060, 12, 14600], [-2060, 9, 14330]], "crane": [[-2938, 28, 14600], [-2938, 28, 13500]]}
 	for n: String in hits:
 		var jet: Node = Game.jet; var a := Vector3(hits[n][0][0], hits[n][0][1], hits[n][0][2]); var b := Vector3(hits[n][1][0], hits[n][1][1], hits[n][1][2])

@@ -1,7 +1,7 @@
 # Small models, drawn many times. +z is the front (towards the street), y = 0 the foot. Vehicles drive towards +x.
 import math
 from kit import *
-W = (1, 1, 1); GREY = (.30, .30, .29); DK = (.05, .05, .05); GAL = (.42, .43, .43); BLK = (.02, .02, .02); GLASS = (.02, .03, .04); WD = (.17, .095, .05)
+W = (1, 1, 1); GREY = (.30, .30, .29); DK = (.05, .05, .05); GAL = (.42, .43, .43); BLK = (.02, .02, .02); GLASS = (.02, .03, .04); WD = (.115, .085, .062)
 def car(L, H, wd, roof0, roof1, taxi=False, low=False):
     y0, y1 = .32, H * .58; body = W; w = wd / 2
     box(I, -L / 2, y0, -w, L / 2, y1, w, body, BODY, skip=(5,))

@@ -1,5 +1,5 @@
 # Brasswick, the big city (game/city)
-State 30 Dec 2026: complete and in the game (main/main.gd WORLD_MODULES). Read this first when you take over.
+State 31 Dec 2026 (1.3.0): complete and in the game (main/main.gd WORLD_MODULES). Read this first when you take over.
 
 ## Where
 Long island x -5700..-3670, z 10470..14470, rivers on both sides, "Eastbank" x -2912..-1050, "Northside" z 10062..10140, airport on the south shore. Ground is flat at 6.0 (`CityField.LEVEL`), streets drawn at 6.05.
@@ -12,7 +12,12 @@ Airport: runway 09/27, middle (-1650, 6, 14600), 2600 x 45 m, taxiway z 14478, a
 Files: kit.py mesh kit, styles.py facade styles, towers.py (27) + low.py (25+) designs, props.py small models, bridges.py.
 After a change of the look of the city on the menu map raise VERSION in ui/menu/map_bake.gd.
 
+Suburbs: build/suburb.py (called by land.py) plans streets up the hills east of Eastbank and north of Northside and about 1190 lots along them. They go into world/maps/land.json as town "brasswick" and settlements/ builds them in the style of Kingsford. land.py makes the hills there gentler, takes wood and fields away and lets streams follow the new ground.
+
 ## How it is drawn (city.gd)
+- Windows (facade.gdshader): the seed of a house chooses its rhythm (even, pairs, wide and narrow, threes), blank corners, arches, frames, a lower top floor and taller second floor. Curtains, blinds, cooling boxes and bricked-up windows differ from window to window. Glass towers: panes tilt and differ in tone, floors of machines have louvres. Style numbers in styles.py are only the start.
+- Row houses have a narrower back wing, chimneys, skylights, some roof gardens (low.py house(), roof things).
+- To find faulty pixels: just before the last ALBEDO guard set `glow` to a loud colour when `!(dot(ALBEDO, vec3(1.0)) >= 0.0)` and ALBEDO to black, then look from several places. Faults found so: exp() of a negative room depth, coverage above 1, reflection above 1.
 - Facade masses of all 12600 houses in 2048 m cells, always drawn: they are the far skyline, about 20 draw calls. Windows, rooms, shops, night lights come from facade.gdshader (interior mapping within 420 m).
 - Details (ledges, parapets) 512 m cells to 1150 m, painted parts to 2200 m, small models and cars as MultiMeshes. Traffic moves in the vertex shader with a 48 s light cycle (traffic.gdshaderinc). Glow cards and head lights are hidden by day.
 - Own sun shadow from a height picture (sun.gd, sun.glsl), only computed while the sun moves.
@@ -28,6 +33,7 @@ After a change of the look of the city on the menu map raise VERSION in ui/menu/
 - `tools/gd script res://city/test/same_bake.gd` settlements unchanged.
 
 ## Things learnt
+- Speed must be compared with an older copy measured at the same time: on battery the Mac gave 21 ms where it gave 14 ms before, with old and new alike.
 - The flight model puts a sloping plane under the jet; at a quay with 50 m of water beside it that plane reached up to the wheels. In the city it is flat now (flight_model.gd, CityField.over).
 - Coming in too low over the water ended in the sea wall: CityField.to_threshold holds the simple flying mode above it.
 
